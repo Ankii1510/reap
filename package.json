@@ -1,0 +1,21 @@
+{
+  "name": "necromancer",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "shared",
+    "worker",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "npm run test --workspace worker",
+    "dev:web": "npm run dev --workspace web",
+    "dev:worker": "npm run dev --workspace worker",
+    "docker:build": "docker build -q -t necromancer-node:latest --build-arg NODE_VERSION=24 docker/node && docker build -q -t necromancer-node:22 --build-arg NODE_VERSION=22 docker/node-legacy && docker build -q -t necromancer-node:16 --build-arg NODE_VERSION=16 docker/node-legacy && docker build -q -t necromancer-agent:latest docker/agent",
+    "typecheck": "npm run typecheck --workspace worker"
+  }
+}
