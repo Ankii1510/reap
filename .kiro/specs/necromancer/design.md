@@ -1,0 +1,139 @@
+# Design: Necromancer
+
+## Overview
+Necromancer has three parts: a Next.js web app, a Node worker that orchestrates rituals, and Docker containers that isolate untrusted code. The model that writes patches is reached through a `ModelEngine` adapter. The default engine is Kiro CLI in headless mode.
+
+```
+Browser ──HTTPS──> web (Next.js, Vercel)
+                      │  POST /api/rituals, GET /api/rituals/:id/events (SSE proxy)
+                      ▼
+                   worker (Node 24, VPS with Docker)
+                      │ orchestrates
+        ┌─────────────┼───────────────┬─────────────────┐
+        ▼             ▼               ▼                 ▼
+   install box     test box        agent box         verify box
+  (network, no   (--network none, (network, KIRO_API_  (--network none)
+   scripts)       CPU/mem/time)    KEY, NO shell tool)
+```
+
+## Key decision: separate the model from untrusted code
+Kiro CLI needs internet to reach Kiro's servers. Target-repo code must not have internet or secrets. These two needs conflict inside one container, so they are split:
+
+| Box | Network | Secrets | Runs untrusted code | Purpose |
+|---|---|---|---|---|
+| install | yes | none | no (`npm ci --ignore-scripts`) | fetch dependencies |
+| test | none | none | yes | run tests, audit parsing, API extraction |
+| agent | yes | `KIRO_API_KEY` | no (file read/write tools only, no `run_command`) | Kiro edits files |
+| verify | none | none | yes | differential property tests |
+
+The orchestrator drives the loop: run tests in the test box, feed failure output to the agent box, Kiro edits files, repeat. Kiro never executes repo code, and repo code never sees the key.
+
+Trade-off: Kiro cannot run tests itself, so it gets one failure report per iteration instead of iterating freely. This is slower per fix but safer and makes each step measurable.
+
+## Components
+
+### web (`/web`)
+- Next.js (App Router), TypeScript, Tailwind.
+- Pages: `/` (URL input, sample repos), `/ritual/[id]` (live ritual, report).
+- Components: `Tombstone`, `RitualLog`, `VitalityGauge`, `VerificationPanel`, `ReportView`.
+- Calls worker through server-side route handlers that attach a shared secret, so the browser never sees worker credentials.
+
+### worker (`/worker`)
+- `server.ts`: HTTP API and SSE stream. In-memory ritual store (single instance, max 2 concurrent rituals).
+- `orchestrator.ts`: state machine `queued → autopsy → ritual → verification → report → done | failed`.
+- `sandbox/docker.ts`: wraps `docker run` with limits (`--memory 2g --cpus 1 --pids-limit 256 --read-only` where possible, `--cap-drop ALL`, `--security-opt no-new-privileges`, timeouts).
+- `autopsy.ts`, `vitality.ts`, `ritual.ts`, `verification.ts`, `report.ts`.
+- `engine/`: `ModelEngine` interface, `KiroCliEngine` (default), `OpenAiCompatEngine` (fallback).
+
+### shared (`/shared`)
+Types for ritual events, scores, reports. Used by web and worker.
+
+## Interfaces
+
+```ts
+interface ModelEngine {
+  // Edits files in `workdir` to fix the failure. It cannot run commands.
+  // The orchestrator learns what changed from `git status`, never from the engine's own claim.
+  fix(input: { workdir: string; prompt: string; budgetSecs: number }): Promise<{ summary: string; timedOut: boolean; exitCode: number | null }>;
+}
+
+type RitualEvent =
+  | { type: 'phase'; phase: Phase }
+  | { type: 'log'; level: 'info'|'warn'|'error'; message: string }
+  | { type: 'score'; when: 'before'|'after'; value: VitalityScore }
+  | { type: 'iteration'; n: number; testsPassed: number; testsFailed: number }
+  | { type: 'verification'; result: VerificationResult }
+  | { type: 'done'; reportMarkdown: string; safe: boolean }
+  | { type: 'error'; message: string };
+```
+
+## Vitality score (0 to 100)
+| Part | Max | Rule |
+|---|---|---|
+| Tests | 40 | `40 * passed / total`; 0 if install or run fails |
+| Vulnerabilities | 20 | `max(0, 20 - (8*critical + 4*high + 2*moderate + 1*low))` |
+| Outdated deps | 15 | `15 * (1 - outdated / totalDeps)` |
+| Node 24 compatible | 15 | 15 if install and tests execute on Node 24, else 0 |
+| Freshness | 10 | 10 if last commit under 180 days, linear to 0 at 1095 days |
+
+Freshness cannot be improved by the ritual, so the maximum achievable after revival for an old repo is 90. The tombstone turns into a living card at 70. All inputs come from measured command output, never from model text.
+
+## Ritual loop
+1. Clone into a temp dir (shallow, size check).
+2. Autopsy: install box, then test box for tests and `npm audit --json`, `npm outdated --json`.
+3. Deterministic fixes first: update dependencies (`npm update`, then targeted major bumps), rerun tests.
+4. For remaining failures, up to 8 iterations or 10 minutes: build a failure report, call `engine.fix`, reject the patch if any test file changed, reinstall if `package.json` changed, rerun tests.
+5. Keep the best-scoring state. If an iteration lowers the score, revert it.
+
+## Verification
+Goal: show that the revived package behaves like the original, or say clearly that it does not or that we cannot tell.
+
+1. The original tree is extracted from the commit before the ritual (`git archive`) and its runtime dependencies are installed.
+2. A harness (`verification/harness.cjs`) runs inside containers with no network and a read-only copy of the package. It loads the entry point and lists exports with kind (function, class, object, value) and arity.
+3. Export diff (pure function): removed, added, changed arity, changed kind.
+4. Differential property tests, for every exported plain function with arity 0 to 3 (classes and wider functions are skipped and listed, at most 40 functions):
+   - Inputs come from fast-check with a fixed seed: primitives, `NaN`, `-0`, `Infinity`, `undefined`, arrays and plain objects up to two levels deep, plus a few hand-picked first arguments. About 112 argument lists per function.
+   - Every function runs in its own worker thread with a timeout, so a hang, a crash or `process.exit()` in package code cannot stop the harness. Each input runs twice, and functions whose two runs differ are skipped as non-deterministic.
+   - Results are turned into canonical text. Errors compare by class and message, because input validation shows up as an error message.
+5. Baseline runtime. Old libraries often use APIs that newer Node removed, so the original may be broken on Node 24. We run the original on Node 24, 22 and 16 in that order and pick the first one where it works. A call counts as "broken in baseline" when the original throws "is not a function" style errors and the revived code does not throw.
+6. Both versions are compared on the same runtime. If the baseline is Node 22, the revived code also runs on Node 22. Built-in error messages differ between Node versions, so mixing runtimes would blame the code for the runtime. If the revived code does not load there, it is compared on Node 24 and the report says so.
+7. Verdict (pure function):
+   - `unsafe`: a removed export, an export that changed type, any differing result, or a revived package that does not load.
+   - `inconclusive`: no baseline loads on any runtime, or no call could be compared.
+   - `verified`: at least one call compared, nothing differs. Calls that could not be checked are counted and reported.
+8. The result keeps the seed, the fast-check input count, the baseline runtime, and the first 20 differences with input, before and after, so a run can be reproduced.
+
+Known limits: only exported functions with up to 3 arguments are called, inputs are primitives, arrays and plain objects, and stateful or class-based APIs are not exercised.
+
+## Correction loop
+`verifyAndCorrect` wraps verification. When the verdict is `unsafe` it builds a prompt from the evidence (`buildCorrectionPrompt`: function, input, what the original gave, what the revived code gives, removed exports) and calls the engine again, up to 2 rounds.
+After each round:
+1. The patch guard checks the changed files. Test files or paths outside the repo reject the round.
+2. The tests run again. A round that fails to install, fails more tests, or lowers the score is discarded.
+3. Verification runs again with the same seed, so the inputs are identical. The round is kept only when the verdict becomes `verified`, or the number of problems drops while the verdict stays `unsafe`.
+4. Otherwise the repo is reset to the commit before the round, and dependencies are reinstalled if `package.json` changed.
+The original code is extracted and installed once per workspace and reused. The last `verification` event always describes the kept state.
+
+## Resurrection Report
+Markdown with: before/after score table, changes by category, test results, verification result with evidence, remaining problems. Also a `git diff` patch bundle. Optional fork push uses the user's GitHub token with `public_repo` scope; the original repo is never written to.
+
+## Security
+- Rate limit: 3 rituals per hour per IP (worker side, in memory).
+- Worker accepts requests only with a shared secret from the web app.
+- `KIRO_API_KEY` exists only in the worker environment and the agent box.
+- Temp dirs and containers are removed in a `finally` block.
+- Clone size cap 200 MB; reject repos without `package.json` and a test script.
+
+## Hosting
+- web: Vercel.
+- worker: a small VPS with Docker installed (for example EC2 or Hetzner). Fly.io is not used because its machines do not provide a Docker daemon without extra setup.
+- Judging runs until early February 2027, so the worker must stay up until then.
+- Railway does not provide Docker daemon access to services, so the worker cannot run on Railway. Railway is fine for the web app. The worker runs behind a `SandboxRunner` interface: `DockerRunner` for local and VPS, and any hosted sandbox provider can replace it later without touching the orchestrator.
+
+## Testing approach
+Vitality scoring, patch guard (rejects test file edits) and export diff are pure functions with property-based tests (fast-check). Orchestrator is tested against a fixture repo with a known bug.
+
+## Open risks
+- Kiro API key may not be available on the hackathon plan. Mitigation: `OpenAiCompatEngine`.
+- Docker image build time and cold start. Mitigation: prebuilt images.
+- Sample repos must be pre-vetted so the demo does not fail live.
