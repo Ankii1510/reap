@@ -28,7 +28,7 @@ Deadline: 4 Dec 2026, 2:00 PM PT (5 Dec, 3:30 AM IST). Today is Day 1 (27 Nov).
 - [x] 16b. Correction loop: send verification evidence back to the engine, re-test, re-verify with the same seed, roll back rounds that do not help. _Req: R4.7_
 
 ## Day 5 (1 Dec): UI
-- [ ] 17. Worker HTTP API, SSE stream, rate limit, shared secret. _Req: R1.4_
+- [x] 17. Worker HTTP API, SSE stream, rate limit, shared secret, pipeline and report builder. _Req: R1.4, R5.1, R5.2, R7.3, R7.4_
 - [ ] 18. Landing page, sample repos, ritual page, SSE client. _Req: R6.4_
 - [ ] 19. Tombstone to living-card animation, vitality gauge, ritual log. _Req: R6.1, R6.2_
 - [ ] 20. Report view and patch download; optional fork push. _Req: R5_

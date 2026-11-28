@@ -8,7 +8,7 @@ import { prepareFixture, type PreparedFixture } from '../dev/fixture';
 import { buildFixPrompt, clip } from '../engine/prompt';
 import type { FixInput, FixOutput, ModelEngine } from '../engine/types';
 import { DockerRunner } from '../sandbox/docker';
-import { parseStatusZ } from './git';
+import { excludeSpecs, parseStatusZ } from './git';
 import { runRitual } from './ritual';
 
 describe('buildFixPrompt', () => {
@@ -34,6 +34,13 @@ describe('buildFixPrompt', () => {
         if (s.length > 6000) expect(c.endsWith(s.slice(-100))).toBe(true);
       }),
     );
+  });
+});
+
+describe('excludeSpecs', () => {
+  it('builds exclude pathspecs for plain paths only', () => {
+    expect(excludeSpecs(['package-lock.json', 'a/b.txt'])).toEqual([':(exclude)package-lock.json', ':(exclude)a/b.txt']);
+    for (const bad of [':(top)x', '../x', '/etc/passwd', 'a b', '*.js', '']) expect(() => excludeSpecs([bad]), bad).toThrow();
   });
 });
 

@@ -11,6 +11,17 @@ const GIT_CONFIG = [
 ];
 
 const NO_MODULES = ':(exclude)node_modules';
+const SAFE_PATH_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+
+/** Pathspecs that leave out the given files. Plain paths only, so no git pathspec magic gets through. */
+export function excludeSpecs(paths: string[]): string[] {
+  return paths.map((p) => {
+    if (!SAFE_PATH_RE.test(p) || p.split('/').some((seg) => seg === '.' || seg === '..')) {
+      throw new Error(`unsafe path: ${p}`);
+    }
+    return `:(exclude)${p}`;
+  });
+}
 
 /** Parses `git status --porcelain -z` output into file paths, ignoring node_modules. */
 export function parseStatusZ(out: string): string[] {
@@ -107,12 +118,12 @@ export class RepoGit {
     await this.must(['clean', '-fdq', '-e', 'node_modules']);
   }
 
-  async diffSince(base: string): Promise<string> {
-    return this.must(['diff', base, 'HEAD', '--', '.', NO_MODULES]);
+  async diffSince(base: string, exclude: string[] = []): Promise<string> {
+    return this.must(['diff', base, 'HEAD', '--', '.', NO_MODULES, ...excludeSpecs(exclude)]);
   }
 
-  async changedSince(base: string): Promise<string[]> {
-    const out = await this.must(['diff', '--name-only', '-z', base, 'HEAD', '--', '.', NO_MODULES]);
+  async changedSince(base: string, exclude: string[] = []): Promise<string[]> {
+    const out = await this.must(['diff', '--name-only', '-z', base, 'HEAD', '--', '.', NO_MODULES, ...excludeSpecs(exclude)]);
     return out.split('\0').filter(Boolean);
   }
 }

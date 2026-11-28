@@ -25,6 +25,8 @@ export interface CorrectionOptions {
   maxRounds?: number;
   engineCallSecs?: number;
   seed?: number;
+  /** Files left out of the final patch and file list, for example a lockfile that the tooling created. */
+  excludeFromPatch?: string[];
 }
 
 export interface CorrectionRound {
@@ -153,13 +155,13 @@ export async function verifyAndCorrect(o: CorrectionOptions): Promise<Correction
     }
   }
 
-  // The last event should describe the state that is kept, not a rolled-back attempt.
-  emit({ type: 'verification', result: verification });
+  // After a rolled-back attempt, the last event must describe the state that is kept.
+  if (rounds.length > 0) emit({ type: 'verification', result: verification });
   return {
     verification,
     measurement,
     rounds,
-    patch: await git.diffSince(o.originCommit),
-    changedFiles: await git.changedSince(o.originCommit),
+    patch: await git.diffSince(o.originCommit, o.excludeFromPatch),
+    changedFiles: await git.changedSince(o.originCommit, o.excludeFromPatch),
   };
 }

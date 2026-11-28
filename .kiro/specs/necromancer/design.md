@@ -114,6 +114,22 @@ After each round:
 4. Otherwise the repo is reset to the commit before the round, and dependencies are reinstalled if `package.json` changed.
 The original code is extracted and installed once per workspace and reused. The last `verification` event always describes the kept state.
 
+## Worker API
+Node `http` server, no framework. Every route except `/health` needs the header `x-worker-secret` (compared in constant time). The web app sends `x-client-id` (a hash of the visitor's address) for rate limiting.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /health` | Liveness, no auth. |
+| `POST /rituals` `{ "url": "https://github.com/owner/repo" }` | Validates the URL, then answers `202 { id }` and runs the pipeline in the background. `400` bad input, `413` body over 4 KB, `429` rate limit (3 per hour per client), `503` worker full (2 at a time). |
+| `GET /rituals/:id` | Status snapshot. |
+| `GET /rituals/:id/events` | Server-sent events. Replays from the start or after `Last-Event-ID`, then streams live, and closes after `done` or `error`. |
+| `GET /rituals/:id/patch` | `resurrection.patch`, `409` until ready. |
+| `GET /rituals/:id/report` | Resurrection Report (markdown), `409` until ready. |
+
+Rituals are kept in memory for one hour. Events pass through a redactor that removes the configured secrets and token-shaped strings. The store saves the patch and report before it announces `done`. Configuration comes from environment variables and the worker refuses to start without a strong `WORKER_SECRET` and either `KIRO_API_KEY` or the explicit dev flag `ALLOW_HOST_ENGINE=1`.
+
+Pipeline (`runPipeline`): autopsy, ritual, verification with corrections, report. Failures end in one `error` event with a generic message for unexpected errors. The workspace is deleted on every path. A lockfile that the autopsy created for a repo that had none is left out of the patch.
+
 ## Resurrection Report
 Markdown with: before/after score table, changes by category, test results, verification result with evidence, remaining problems. Also a `git diff` patch bundle. Optional fork push uses the user's GitHub token with `public_repo` scope; the original repo is never written to.
 
