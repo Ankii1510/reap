@@ -1,0 +1,13 @@
+{
+  "name": "dead-lib-fixture",
+  "version": "1.2.0",
+  "description": "Fixture: a small library written for old Node versions. Used to test Necromancer.",
+  "main": "index.js",
+  "scripts": {
+    "test": "mocha test/lib.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "mocha": "^10.0.0"
+  }
+}
