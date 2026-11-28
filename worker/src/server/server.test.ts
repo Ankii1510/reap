@@ -152,9 +152,21 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ KIRO_API_KEY: 'k' })).toThrow('WORKER_SECRET');
     expect(() => loadConfig({ WORKER_SECRET: 'short', KIRO_API_KEY: 'k' })).toThrow('24');
     expect(() => loadConfig({ WORKER_SECRET: SECRET })).toThrow('KIRO_API_KEY');
-    expect(() => loadConfig({ ...ok, ALLOW_HOST_ENGINE: '1' })).toThrow('not both');
+    expect(() => loadConfig({ ...ok, ALLOW_HOST_ENGINE: '1' })).toThrow('only one');
+    expect(() => loadConfig({ WORKER_SECRET: SECRET, LLM_BASE_URL: 'http://127.0.0.1:3001/v1' })).toThrow('together');
     expect(() => loadConfig({ ...ok, PORT: '99999' })).toThrow('PORT');
     expect(() => loadConfig({ ...ok, MAX_CONCURRENT: '0' })).toThrow('MAX_CONCURRENT');
+  });
+
+  it('accepts an OpenAI-compatible endpoint and keeps the key out of plain-text networks', () => {
+    const llm = { WORKER_SECRET: SECRET, LLM_BASE_URL: 'http://127.0.0.1:3001/v1', LLM_API_KEY: 'freellmapi-abc' };
+    expect(loadConfig(llm).llm).toEqual({ baseUrl: 'http://127.0.0.1:3001/v1', apiKey: 'freellmapi-abc', model: 'auto' });
+    expect(loadConfig({ ...llm, LLM_MODEL: 'auto:smart' }).llm?.model).toBe('auto:smart');
+    expect(() => loadConfig({ ...llm, LLM_BASE_URL: 'http://example.com/v1' })).toThrow('https');
+    expect(() => loadConfig({ ...llm, LLM_BASE_URL: 'ftp://127.0.0.1/v1' })).toThrow('http');
+    expect(() => loadConfig({ ...llm, LLM_BASE_URL: 'not a url' })).toThrow('valid URL');
+    expect(loadConfig({ ...llm, LLM_BASE_URL: 'https://api.example.com/v1' }).llm?.baseUrl).toBe('https://api.example.com/v1');
+    expect(() => loadConfig({ ...llm, KIRO_API_KEY: 'k' })).toThrow('only one');
   });
 
   it('allows the host engine only when asked for explicitly', () => {

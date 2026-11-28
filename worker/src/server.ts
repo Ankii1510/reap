@@ -1,4 +1,5 @@
 import { KiroCliContainerEngine, KiroCliHostEngine } from './engine/kiroCli';
+import { OpenAiCompatEngine } from './engine/openaiCompat';
 import type { ModelEngine } from './engine/types';
 import { runPipeline } from './pipeline/pipeline';
 import { DockerRunner } from './sandbox/docker';
@@ -17,12 +18,16 @@ try {
 }
 
 const runner = new DockerRunner();
-const engine: ModelEngine = config.kiroApiKey ? new KiroCliContainerEngine(runner, config.kiroApiKey) : new KiroCliHostEngine();
+const engine: ModelEngine = config.llm
+  ? new OpenAiCompatEngine(config.llm)
+  : config.kiroApiKey
+    ? new KiroCliContainerEngine(runner, config.kiroApiKey)
+    : new KiroCliHostEngine();
 
 const store = new RitualStore({
   ttlMs: 60 * 60_000,
   maxEvents: 2000,
-  redact: makeRedactor([config.secret, config.kiroApiKey ?? '', config.githubToken ?? '']),
+  redact: makeRedactor([config.secret, config.kiroApiKey ?? '', config.llm?.apiKey ?? '', config.githubToken ?? '']),
 });
 setInterval(() => store.sweep(), 5 * 60_000).unref();
 

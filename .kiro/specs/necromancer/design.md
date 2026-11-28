@@ -114,6 +114,19 @@ After each round:
 4. Otherwise the repo is reset to the commit before the round, and dependencies are reinstalled if `package.json` changed.
 The original code is extracted and installed once per workspace and reused. The last `verification` event always describes the kept state.
 
+## Model engines
+The ritual and the correction loop talk to a `ModelEngine`. Exactly one is configured through environment variables:
+
+| Engine | Configure with | Where it runs | Notes |
+| --- | --- | --- | --- |
+| `KiroCliContainerEngine` | `KIRO_API_KEY` | Agent container with network | Needs a paid Kiro plan for the API key. File tools only. |
+| `OpenAiCompatEngine` | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Worker process | Any OpenAI-compatible endpoint, for example a local FreeLLMAPI router. A plain `http://` URL is accepted only for localhost. |
+| `KiroCliHostEngine` | `ALLOW_HOST_ENGINE=1` | Host, your own `kiro-cli login` | Development only. Its file tools can leave the repo folder. |
+
+`OpenAiCompatEngine` gives the model five tools: `list_files`, `read_file`, `grep` (literal text), `replace_in_file` and `write_file`. They run in the worker process, are confined to the repo folder (no absolute paths, no `..`, no `.git` or `node_modules`, symlinks must resolve inside the repo, no writes through symlinks), refuse test files and lockfiles, and never run code. The API key is held by the worker and is not reachable from the tools. A step limit, a time budget and a per-request timeout bound every fix, and request errors come back as a failed fix instead of an exception.
+
+FreeLLMAPI (`~/kiro/freellmapi`, built from a pinned commit) is a local router over the free tiers of many providers. It listens on 127.0.0.1 only. Its own documentation says it is for personal use and not production, to keep one account per provider, and not to share it with other people. The worker is its only client and has its own rate limit. Free models are weaker and less steady than the Kiro engine, so sample repositories must be tested in advance and their results cached for the demo.
+
 ## Worker API
 Node `http` server, no framework. Every route except `/health` needs the header `x-worker-secret` (compared in constant time). The web app sends `x-client-id` (a hash of the visitor's address) for rate limiting.
 
