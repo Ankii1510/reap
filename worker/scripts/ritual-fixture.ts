@@ -21,7 +21,7 @@ try {
     repoDir: fx.repoDir,
     info: fx.info,
     baseline: fx.baseline,
-    daysSinceLastCommit: 3000,
+    daysSinceLastCommit: 3000, ruleBasedSteps: false,
     emit: (e) => {
       if (e.type === 'log') console.log(`[${e.level}] ${e.message}`);
       else if (e.type === 'iteration') console.log(`-- iteration ${e.n}: ${e.testsPassed} passed, ${e.testsFailed} failed`);

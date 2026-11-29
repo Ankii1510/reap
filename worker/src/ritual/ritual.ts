@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RitualEvent } from '@necromancer/shared';
 import { measureRepo, type Measurement } from '../autopsy/measure';
+import { applyCodemod, summarizeCodemod } from '../codemod/apply';
 import { buildFixPrompt } from '../engine/prompt';
 import type { ModelEngine } from '../engine/types';
 import { NODE_IMAGE } from '../repo/clone';
@@ -24,6 +25,8 @@ export interface RitualOptions {
   budgetMs?: number;
   /** Longest single engine call in seconds. */
   engineCallSecs?: number;
+  /** Run the rule-based rewrite of removed Node APIs before asking the model. Default true. */
+  ruleBasedSteps?: boolean;
 }
 
 export interface RitualStep {
@@ -41,7 +44,7 @@ export interface RitualResult {
   patch: string;
   changedFiles: string[];
   originCommit: string;
-  stoppedBecause: 'tests-pass' | 'iterations' | 'time' | 'no-progress';
+  stoppedBecause: 'tests-pass' | 'iterations' | 'time' | 'no-progress' | 'rules-only';
 }
 
 const NPM_FLAGS = ['--ignore-scripts', '--no-audit', '--no-fund'];
@@ -101,9 +104,14 @@ export async function runRitual(o: RitualOptions): Promise<RitualResult> {
       reuse,
     );
 
-  /** Keeps the working tree if it beats `best`, otherwise throws it away. */
-  const judge = async (name: string, next: Measurement): Promise<boolean> => {
-    if (isBetter(next, best)) {
+  /**
+   * Keeps the working tree if it beats `best`, otherwise throws it away. With `keepEqual`, a result that is
+   * not worse also counts. Rule-based rewrites use that, because code paths that no test covers still crash
+   * on a newer Node, and the verification step checks behavior afterwards.
+   */
+  const judge = async (name: string, next: Measurement, keepEqual = false): Promise<boolean> => {
+    const notWorse = next.installOk && next.score.total >= best.score.total && next.tests.passed >= best.tests.passed;
+    if (isBetter(next, best) || (keepEqual && notWorse)) {
       await git.commitAll(`necromancer: ${name}`);
       log(`${name}: kept (score ${best.score.total} -> ${next.score.total}, tests ${next.tests.passed}/${next.tests.total})`);
       steps.push({ name, kept: true, note: `score ${best.score.total} -> ${next.score.total}` });
@@ -141,12 +149,41 @@ export async function runRitual(o: RitualOptions): Promise<RitualResult> {
     await judge(step.name, await measure());
   }
 
+  // 1b. Rule-based rewrite of Node APIs that newer versions removed. No model involved.
+  if (o.ruleBasedSteps !== false && Date.now() - started <= budgetMs) {
+    const stepName = 'rewrite removed Node APIs (rule-based, no model)';
+    log(`Ritual: ${stepName}`);
+    const cm = applyCodemod(o.repoDir);
+    const changed = await git.changedFiles();
+    if (changed.length === 0) {
+      log('No removed Node APIs found in the source files');
+      steps.push({ name: stepName, kept: false, note: 'no removed APIs found' });
+    } else {
+      const guard = checkPatch(changed);
+      if (!guard.ok) {
+        await git.revertToHead();
+        steps.push({ name: stepName, kept: false, note: 'rejected by patch guard' });
+      } else {
+        log(`Rewrote ${summarizeCodemod(cm)}`);
+        const next = await measure({ audit: best.audit, outdated: best.outdated });
+        const kept = await judge(stepName, next, true);
+        if (kept) steps[steps.length - 1] = { name: stepName, kept: true, note: summarizeCodemod(cm) };
+      }
+    }
+    for (const sk of cm.skipped.slice(0, 5)) log(`Left alone: ${sk.path} (${sk.reason})`, 'warn');
+  }
+
   // 2. Model-assisted source fixes.
   let iterations = 0;
   let stopped: RitualResult['stoppedBecause'] = 'iterations';
   let idleRounds = 0;
 
-  while (true) {
+  if (engine.disabled) {
+    stopped = testsAllPass(best) ? 'tests-pass' : 'rules-only';
+    if (stopped === 'rules-only') log('No model is configured, so only rule-based steps were used');
+  }
+
+  while (!engine.disabled) {
     if (testsAllPass(best)) { stopped = 'tests-pass'; break; }
     if (iterations >= maxIterations) { stopped = 'iterations'; break; }
     const remaining = budgetMs - (Date.now() - started);

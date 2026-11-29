@@ -114,11 +114,28 @@ After each round:
 4. Otherwise the repo is reset to the commit before the round, and dependencies are reinstalled if `package.json` changed.
 The original code is extracted and installed once per workspace and reused. The last `verification` event always describes the kept state.
 
+## Rule-based repair (no model)
+Before the model is asked for anything, the ritual runs a deterministic rewrite of Node.js APIs that newer versions removed or deprecated (`worker/src/codemod/`). It parses each source file with acorn, replaces only the exact calls it understands, and leaves a file alone when it is unsure. It never runs repo code.
+
+| Old | New |
+| --- | --- |
+| `util.isString`, `isNumber`, `isBoolean`, `isSymbol`, `isFunction`, `isUndefined`, `isNull`, `isNullOrUndefined`, `isObject`, `isPrimitive`, `isError` | The equivalent inline check. |
+| `util.isRegExp`, `util.isDate` | `require('util').types.isRegExp` and `isDate`. |
+| `util.isBuffer` | `Buffer.isBuffer`. |
+| `fs.F_OK`, `R_OK`, `W_OK`, `X_OK` | `fs.constants.*`. These are deprecated in Node 24 (warning DEP0176) and `undefined` in Node 25. |
+
+The list comes from comparing the own property names of the core modules on Node 16, 22 and 24. APIs that cannot be rewritten mechanically (`crypto.createCipher`, `util.log`, `tls.createSecurePair`, `timers.enroll`, `process.assert`) are listed in the skill and left to the model or a person.
+
+Safeguards: only names that really are the core module are rewritten (not a parameter, not a reassigned name, not `require('./util')`); precedence is kept with parentheses; arguments with side effects are not duplicated; test files, `node_modules`, `.git` and symlinks are not touched; output must parse and a second run must change nothing. The rule for each helper is checked against real Node 22 on 46 values per helper. The step is kept when the tests and the score are not worse, and the differential verification then compares the whole package with the original.
+
+Run with `NO_MODEL=1` the ritual uses only this step and the dependency steps. The same code is shipped as the Agent Skill `.kiro/skills/modernize-node-apis` with a bundled single-file script (`npm run skill:build`) that any agent can run with plain `node`.
+
 ## Model engines
 The ritual and the correction loop talk to a `ModelEngine`. Exactly one is configured through environment variables:
 
 | Engine | Configure with | Where it runs | Notes |
 | --- | --- | --- | --- |
+| `NoModelEngine` | `NO_MODEL=1` | Nowhere | No key at all. Only the rule-based steps run, and verification is reported without correction rounds. |
 | `KiroCliContainerEngine` | `KIRO_API_KEY` | Agent container with network | Needs a paid Kiro plan for the API key. File tools only. |
 | `OpenAiCompatEngine` | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Worker process | Any OpenAI-compatible endpoint, for example a local FreeLLMAPI router. A plain `http://` URL is accepted only for localhost. |
 | `KiroCliHostEngine` | `ALLOW_HOST_ENGINE=1` | Host, your own `kiro-cli login` | Development only. Its file tools can leave the repo folder. |

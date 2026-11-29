@@ -110,7 +110,7 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('verifyAndCorrect on the de
     workspaces.push(ws);
     const fx = await prepareFixture(runner, ws);
     const ritual = await runRitual({
-      runner, engine: eng, repoDir: fx.repoDir, info: fx.info, baseline: fx.baseline, daysSinceLastCommit: 3000, emit: () => {},
+      runner, engine: eng, repoDir: fx.repoDir, info: fx.info, baseline: fx.baseline, daysSinceLastCommit: 3000, ruleBasedSteps: false, emit: () => {},
     });
     expect(ritual.after.tests.failed).toBe(0);
     const events: RitualEvent[] = [];

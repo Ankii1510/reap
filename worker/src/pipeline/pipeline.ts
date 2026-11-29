@@ -12,7 +12,7 @@ export interface PipelineOptions {
   url: string;
   emit: (e: RitualEvent) => void;
   githubToken?: string;
-  ritual?: Pick<RitualOptions, 'maxIterations' | 'budgetMs' | 'engineCallSecs'>;
+  ritual?: Pick<RitualOptions, 'maxIterations' | 'budgetMs' | 'engineCallSecs' | 'ruleBasedSteps'>;
   maxCorrectionRounds?: number;
   seed?: number;
   now?: () => Date;

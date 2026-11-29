@@ -80,7 +80,10 @@ export async function verifyAndCorrect(o: CorrectionOptions): Promise<Correction
     if (!r.ok) log('Could not restore dependencies after rolling back', 'error');
   };
 
-  for (let n = 1; n <= maxRounds && verification.status === 'unsafe'; n++) {
+  if (o.engine.disabled && verification.status === 'unsafe') {
+    log('Verification found differences, but no model is configured to correct them', 'warn');
+  }
+  for (let n = 1; n <= maxRounds && verification.status === 'unsafe' && !o.engine.disabled; n++) {
     const problemsBefore = problemCount(verification);
     if (problemsBefore === 0) {
       log('Verification says unsafe but gives nothing concrete to correct', 'warn');

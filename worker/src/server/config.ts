@@ -6,6 +6,8 @@ export interface Config {
   kiroApiKey: string | null;
   /** Dev only: run Kiro CLI on the host with your own login instead of in a container. */
   allowHostEngine: boolean;
+  /** No model at all: only the rule-based steps run. Needs no key. */
+  noModel: boolean;
   /** Any OpenAI-compatible endpoint, for example a local FreeLLMAPI router. */
   llm: { baseUrl: string; apiKey: string; model: string } | null;
   githubToken?: string;
@@ -47,14 +49,15 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 
   const kiroApiKey = env.KIRO_API_KEY ? env.KIRO_API_KEY : null;
   const allowHostEngine = env.ALLOW_HOST_ENGINE === '1';
+  const noModel = env.NO_MODEL === '1';
   const llm = loadLlm(env);
-  const chosen = [kiroApiKey !== null, allowHostEngine, llm !== null].filter(Boolean).length;
+  const chosen = [kiroApiKey !== null, allowHostEngine, llm !== null, noModel].filter(Boolean).length;
   if (chosen === 0) {
     throw new Error(
-      'No model engine is configured. Set KIRO_API_KEY, or LLM_BASE_URL and LLM_API_KEY, or (local development only) ALLOW_HOST_ENGINE=1.',
+      'No model engine is configured. Set NO_MODEL=1 (rule-based only, needs no key), or KIRO_API_KEY, or LLM_BASE_URL and LLM_API_KEY, or (local development only) ALLOW_HOST_ENGINE=1.',
     );
   }
-  if (chosen > 1) throw new Error('Configure only one model engine: KIRO_API_KEY, LLM_BASE_URL with LLM_API_KEY, or ALLOW_HOST_ENGINE=1');
+  if (chosen > 1) throw new Error('Configure only one model engine: NO_MODEL=1, KIRO_API_KEY, LLM_BASE_URL with LLM_API_KEY, or ALLOW_HOST_ENGINE=1');
 
   return {
     port: int(env.PORT, 'PORT', 8787, 1, 65535),
@@ -62,6 +65,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     secret,
     kiroApiKey,
     allowHostEngine,
+    noModel,
     llm,
     githubToken: env.GITHUB_TOKEN || undefined,
     maxConcurrent: int(env.MAX_CONCURRENT, 'MAX_CONCURRENT', 2, 1, 10),

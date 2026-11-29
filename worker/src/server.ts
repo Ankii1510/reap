@@ -1,6 +1,6 @@
 import { KiroCliContainerEngine, KiroCliHostEngine } from './engine/kiroCli';
 import { OpenAiCompatEngine } from './engine/openaiCompat';
-import type { ModelEngine } from './engine/types';
+import { NoModelEngine, type ModelEngine } from './engine/types';
 import { runPipeline } from './pipeline/pipeline';
 import { DockerRunner } from './sandbox/docker';
 import { createApp } from './server/app';
@@ -18,7 +18,9 @@ try {
 }
 
 const runner = new DockerRunner();
-const engine: ModelEngine = config.llm
+const engine: ModelEngine = config.noModel
+  ? new NoModelEngine()
+  : config.llm
   ? new OpenAiCompatEngine(config.llm)
   : config.kiroApiKey
     ? new KiroCliContainerEngine(runner, config.kiroApiKey)

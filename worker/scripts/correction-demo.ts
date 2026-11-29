@@ -35,13 +35,13 @@ try {
   const fx = await prepareFixture(runner, workspace);
   const ritual = await runRitual({
     runner, engine: sneakyRitual, repoDir: fx.repoDir, info: fx.info, baseline: fx.baseline,
-    daysSinceLastCommit: 3000, emit: () => {},
+    daysSinceLastCommit: 3000, ruleBasedSteps: false, emit: () => {},
   });
   console.log(`After the ritual: tests ${ritual.after.tests.passed}/${ritual.after.tests.total}, score ${ritual.after.score.total}`);
 
   const out = await verifyAndCorrect({
     runner, engine: kiro, workspace, repoDir: fx.repoDir, info: fx.info, originCommit: ritual.originCommit,
-    measurement: ritual.after, daysSinceLastCommit: 3000,
+    measurement: ritual.after, daysSinceLastCommit: 3000, ruleBasedSteps: false,
     emit: (e) => {
       if (e.type === 'log') console.log(`[${e.level}] ${e.message}`);
       else if (e.type === 'verification') console.log(`   verification: ${e.result.status}, ${e.result.mismatchCount} differences`);

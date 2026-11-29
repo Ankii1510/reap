@@ -19,5 +19,16 @@ export interface FixOutput {
  */
 export interface ModelEngine {
   readonly name: string;
+  /** True for an engine that never edits anything. The ritual then uses rule-based steps only. */
+  readonly disabled?: boolean;
   fix(input: FixInput): Promise<FixOutput>;
+}
+
+/** Used when no model is configured. The ritual still runs its rule-based steps. */
+export class NoModelEngine implements ModelEngine {
+  readonly name = 'rules only (no model)';
+  readonly disabled = true;
+  async fix(): Promise<FixOutput> {
+    return { summary: 'No model is configured.', timedOut: false, exitCode: 0 };
+  }
 }

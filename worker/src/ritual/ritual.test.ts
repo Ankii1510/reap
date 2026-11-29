@@ -6,7 +6,7 @@ import type { RitualEvent } from '@necromancer/shared';
 import { createWorkspace, destroyWorkspace } from '../autopsy/autopsy';
 import { prepareFixture, type PreparedFixture } from '../dev/fixture';
 import { buildFixPrompt, clip } from '../engine/prompt';
-import type { FixInput, FixOutput, ModelEngine } from '../engine/types';
+import { NoModelEngine, type FixInput, type FixOutput, type ModelEngine } from '../engine/types';
 import { DockerRunner } from '../sandbox/docker';
 import { excludeSpecs, parseStatusZ } from './git';
 import { runRitual } from './ritual';
@@ -90,7 +90,7 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runRitual on the dead-lib 
     const events: RitualEvent[] = [];
     const result = await runRitual({
       runner, engine, repoDir: fx.repoDir, info: fx.info, baseline: fx.baseline,
-      daysSinceLastCommit: 3000, emit: (e) => events.push(e),
+      daysSinceLastCommit: 3000, emit: (e) => events.push(e), ruleBasedSteps: false,
     });
     expect(result.after.tests.failed).toBe(0);
     expect(result.after.score.total).toBeGreaterThan(result.before.score.total);
@@ -99,6 +99,28 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runRitual on the dead-lib 
     expect(result.changedFiles.some((f) => f.startsWith('test/'))).toBe(false);
     expect(result.patch).toContain('Array.isArray');
     expect(events.some((e) => e.type === 'score' && e.when === 'after')).toBe(true);
+  }, 600_000);
+
+  it('repairs the fixture with rules only: no model, no key, no edits to tests', async () => {
+    const ws3 = createWorkspace();
+    workspaces.push(ws3);
+    const fx3 = await prepareFixture(runner, ws3);
+    const events: RitualEvent[] = [];
+    const result = await runRitual({
+      runner, engine: new NoModelEngine(), repoDir: fx3.repoDir, info: fx3.info, baseline: fx3.baseline,
+      daysSinceLastCommit: 3000, emit: (e) => events.push(e),
+    });
+    expect(result.iterations).toBe(0);
+    expect(result.after.tests.failed).toBe(0);
+    expect(result.after.score.total).toBeGreaterThan(result.before.score.total);
+    expect(result.stoppedBecause).toBe('tests-pass');
+    expect(result.changedFiles).toContain('index.js');
+    expect(result.changedFiles.some((f) => f.startsWith('test/'))).toBe(false);
+    expect(result.patch).toContain("typeof s === 'string'");
+    const step = result.steps.find((x) => x.name.startsWith('rewrite removed Node APIs'));
+    expect(step).toMatchObject({ kept: true });
+    expect(step?.note).toContain('util.isString x');
+    expect(events.some((e) => e.type === 'log' && e.message.includes('asking'))).toBe(false);
   }, 600_000);
 
   it('rejects and reverts a patch that edits a test file', async () => {
@@ -116,7 +138,7 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runRitual on the dead-lib 
     };
     const result = await runRitual({
       runner, engine: cheater, repoDir: fx2.repoDir, info: fx2.info, baseline: fx2.baseline,
-      daysSinceLastCommit: 3000, emit: () => {}, maxIterations: 3,
+      daysSinceLastCommit: 3000, emit: () => {}, maxIterations: 3, ruleBasedSteps: false,
     });
     expect(readFileSync(testFile, 'utf8')).toBe(original);
     expect(result.after.tests.failed).toBeGreaterThan(0);

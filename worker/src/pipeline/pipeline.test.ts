@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RitualEvent } from '@necromancer/shared';
 import { prepareFixture } from '../dev/fixture';
-import type { FixInput, FixOutput, ModelEngine } from '../engine/types';
+import { NoModelEngine, type FixInput, type FixOutput, type ModelEngine } from '../engine/types';
 import { DockerRunner } from '../sandbox/docker';
 import type { SandboxRunner } from '../sandbox/types';
 import { runPipeline } from './pipeline';
@@ -83,6 +83,7 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runPipeline on the dead-li
     const events: RitualEvent[] = [];
     const out = await runPipeline({
       runner, engine, url: 'https://github.com/example/dead-lib', emit: (e) => events.push(e), seed: 99,
+      ritual: { ruleBasedSteps: false },
       autopsy: async (ws) => {
         workspace = ws;
         const fx = await prepareFixture(runner, ws);
@@ -102,5 +103,23 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runPipeline on the dead-li
     expect(phases).toEqual(['ritual', 'verification', 'report']);
     expect(events.some((e) => e.type === 'done')).toBe(false);
     expect(existsSync(workspace)).toBe(false);
+  }, 900_000);
+
+  it('revives and verifies the fixture with no model at all', async () => {
+    const runner = new DockerRunner();
+    const events: RitualEvent[] = [];
+    const out = await runPipeline({
+      runner, engine: new NoModelEngine(), url: 'https://github.com/example/dead-lib', emit: (e) => events.push(e), seed: 7,
+      autopsy: async (ws) => {
+        const fx = await prepareFixture(runner, ws);
+        return { clone: { repoDir: fx.repoDir, info: fx.info, lastCommitDate: null }, daysSinceLastCommit: 3000, latestNpmRelease: null, measurement: fx.baseline };
+      },
+    });
+    expect(out?.status).toBe('verified');
+    expect(out?.safe).toBe(true);
+    expect(out?.reportMarkdown).toContain('rewrite removed Node APIs (rule-based, no model)');
+    expect(out?.reportMarkdown).toContain('Repair attempts by the model: 0.');
+    expect(out?.reportMarkdown).toContain('Verified: no behavior change found');
+    expect(out?.patch).toContain("typeof s === 'string'");
   }, 900_000);
 });

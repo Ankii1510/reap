@@ -30,6 +30,7 @@ Deadline: 4 Dec 2026, 2:00 PM PT (5 Dec, 3:30 AM IST). Today is Day 1 (27 Nov).
 ## Day 5 (1 Dec): UI
 - [x] 17. Worker HTTP API, SSE stream, rate limit, shared secret, pipeline and report builder. _Req: R1.4, R5.1, R5.2, R7.3, R7.4_
 - [x] 17b. OpenAI-compatible engine with confined file tools, for use when no paid Kiro API key is available. _Req: R3, R7_
+- [x] 17c. Rule-based codemod for removed Node APIs, no-model mode, and the `modernize-node-apis` Agent Skill with a bundled script. _Req: R3.1, R3.4_
 - [ ] 18. Landing page, sample repos, ritual page, SSE client. _Req: R6.4_
 - [ ] 19. Tombstone to living-card animation, vitality gauge, ritual log. _Req: R6.1, R6.2_
 - [ ] 20. Report view and patch download; optional fork push. _Req: R5_
