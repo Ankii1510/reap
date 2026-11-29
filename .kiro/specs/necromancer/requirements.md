@@ -65,7 +65,7 @@ Acceptance criteria:
 **User story:** As a viewer, I want a memorable, clear interface, so that the demo is easy to follow.
 
 Acceptance criteria:
-1. THE system SHALL show the target as a tombstone that animates into a living card when the vitality score passes 70.
+1. THE system SHALL show the target as a tombstone that animates into a living card when the finished ritual leaves the dependencies installable and every test passing (at least one test ran). The vitality score is shown next to it but does not decide this, because some of its parts cannot be improved by a revival (freshness depends on the last commit date) and a vulnerability in a dependency that the ritual may not change can keep a working library below any fixed score.
 2. THE system SHALL show a live ritual log with step names using the glossary terms.
 3. THE system SHALL meet WCAG AA contrast and be keyboard navigable.
 4. THE system SHALL provide a "Try a sample" action with 3 pre-vetted dead repos so judges can run it without choosing one.

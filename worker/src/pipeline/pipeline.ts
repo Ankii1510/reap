@@ -1,5 +1,6 @@
 import type { RitualEvent } from '@necromancer/shared';
 import { AutopsyRejected, createWorkspace, destroyWorkspace, runAutopsy, type AutopsyResult } from '../autopsy/autopsy';
+import type { Measurement } from '../autopsy/measure';
 import type { ModelEngine } from '../engine/types';
 import { buildReport } from '../report/report';
 import { runRitual, type RitualOptions } from '../ritual/ritual';
@@ -20,10 +21,14 @@ export interface PipelineOptions {
   autopsy?: (workspace: string) => Promise<Pick<AutopsyResult, 'clone' | 'daysSinceLastCommit' | 'latestNpmRelease' | 'measurement'>>;
 }
 
+export const isRevived = (m: Measurement): boolean => m.installOk && m.tests.total > 0 && m.tests.failed === 0;
+
 export interface PipelineResult {
   reportMarkdown: string;
   patch: string;
   safe: boolean;
+  /** Dependencies install and at least one test ran and every test passes. Measured, not claimed. */
+  revived: boolean;
   status: 'verified' | 'unsafe' | 'inconclusive';
 }
 
@@ -92,6 +97,7 @@ export async function runPipeline(o: PipelineOptions): Promise<PipelineResult | 
       reportMarkdown,
       patch: corrected.patch,
       safe: corrected.verification.safe,
+      revived: isRevived(corrected.measurement),
       status: corrected.verification.status,
     };
   } catch (err) {

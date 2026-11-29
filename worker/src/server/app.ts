@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { RitualEvent } from '@necromancer/shared';
+import { isSampleId, sampleLabel, type SampleId } from '../pipeline/sample';
 import { parseGithubUrl } from '../repo/githubUrl';
 import type { RateLimiter } from './rateLimit';
 import { RITUAL_ID_RE, type RitualRecord, type RitualStore } from './store';
@@ -9,15 +10,18 @@ export interface StartResult {
   reportMarkdown: string;
   patch: string;
   safe: boolean;
+  revived: boolean;
 }
 
 export interface AppDeps {
   secret: string;
   store: RitualStore;
   limiter: RateLimiter;
+  /** Samples cost no model time, so they get their own, looser limit. Defaults to `limiter`. */
+  sampleLimiter?: RateLimiter;
   maxConcurrent: number;
   /** Runs one ritual. Returns null after emitting an `error` event. */
-  start: (ritual: { id: string; url: string }, emit: (e: RitualEvent) => void) => Promise<StartResult | null>;
+  start: (ritual: { id: string; url: string; sample?: SampleId }, emit: (e: RitualEvent) => void) => Promise<StartResult | null>;
   log?: (message: string) => void;
   heartbeatMs?: number;
 }
@@ -75,11 +79,11 @@ const snapshot = (r: RitualRecord) => ({
 export function createApp(deps: AppDeps): Server {
   const log = deps.log ?? (() => {});
 
-  async function run(rec: RitualRecord): Promise<void> {
+  async function run(rec: RitualRecord, sample?: SampleId): Promise<void> {
     const emit = (e: RitualEvent): void => deps.store.append(rec.id, e);
     try {
-      const out = await deps.start({ id: rec.id, url: rec.url }, emit);
-      deps.store.finish(rec.id, out && { patch: out.patch, report: out.reportMarkdown, safe: out.safe });
+      const out = await deps.start({ id: rec.id, url: rec.url, sample }, emit);
+      deps.store.finish(rec.id, out && { patch: out.patch, report: out.reportMarkdown, safe: out.safe, revived: out.revived });
     } catch (err) {
       log(`ritual ${rec.id} crashed: ${err instanceof Error ? err.message : String(err)}`);
       emit({ type: 'error', message: 'The ritual failed unexpectedly.' });
@@ -141,24 +145,35 @@ export function createApp(deps: AppDeps): Server {
         if (err instanceof BodyTooLarge) return send(res, 413, { error: 'request body too large' }, { connection: 'close' });
         return send(res, 400, { error: 'body must be JSON' });
       }
-      const raw = (payload as { url?: unknown } | null)?.url;
-      if (typeof raw !== 'string' || raw.length > MAX_URL_CHARS) return send(res, 400, { error: 'url is required' });
-      const parsed = parseGithubUrl(raw);
-      if (!parsed.ok) return send(res, 400, { error: parsed.error });
+      const body = (payload ?? {}) as { url?: unknown; sample?: unknown };
+      let label: string;
+      let sample: SampleId | undefined;
+      if (body.sample !== undefined) {
+        if (!isSampleId(body.sample)) return send(res, 400, { error: 'unknown sample' });
+        sample = body.sample;
+        label = sampleLabel(sample);
+      } else {
+        const raw = body.url;
+        if (typeof raw !== 'string' || raw.length > MAX_URL_CHARS) return send(res, 400, { error: 'url is required' });
+        const parsed = parseGithubUrl(raw);
+        if (!parsed.ok) return send(res, 400, { error: parsed.error });
+        label = parsed.ref.webUrl;
+      }
 
       if (deps.store.runningCount() >= deps.maxConcurrent) {
         return send(res, 503, { error: 'The worker is busy. Try again in a minute.' }, { 'retry-after': '30' });
       }
       const clientHeader = req.headers['x-client-id'];
       const client = (typeof clientHeader === 'string' && clientHeader ? clientHeader : 'anonymous').slice(0, 100);
-      const taken = deps.limiter.take(createHash('sha256').update(client).digest('hex'));
+      const limiter = sample ? (deps.sampleLimiter ?? deps.limiter) : deps.limiter;
+      const taken = limiter.take(createHash('sha256').update(client).digest('hex'));
       if (!taken.ok) {
         return send(res, 429, { error: 'Rate limit reached. Try again later.', retryAfterSec: taken.retryAfterSec }, { 'retry-after': String(taken.retryAfterSec) });
       }
 
-      const rec = deps.store.create(parsed.ref.webUrl);
+      const rec = deps.store.create(label);
       send(res, 202, { id: rec.id });
-      void run(rec);
+      void run(rec, sample);
       return;
     }
 

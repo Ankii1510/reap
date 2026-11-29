@@ -7,7 +7,8 @@ import { prepareFixture } from '../dev/fixture';
 import { NoModelEngine, type FixInput, type FixOutput, type ModelEngine } from '../engine/types';
 import { DockerRunner } from '../sandbox/docker';
 import type { SandboxRunner } from '../sandbox/types';
-import { runPipeline } from './pipeline';
+import type { Measurement } from '../autopsy/measure';
+import { isRevived, runPipeline } from './pipeline';
 
 const neverRunner: SandboxRunner = {
   run: () => {
@@ -29,6 +30,18 @@ async function withPrivateTmp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+describe('isRevived', () => {
+  const m = (over: { installOk?: boolean; total?: number; failed?: number }): Measurement =>
+    ({ installOk: over.installOk ?? true, tests: { total: over.total ?? 5, failed: over.failed ?? 0 } }) as Measurement;
+
+  it('needs a working install and at least one test that ran, and no failures', () => {
+    expect(isRevived(m({}))).toBe(true);
+    expect(isRevived(m({ failed: 1 }))).toBe(false);
+    expect(isRevived(m({ total: 0 }))).toBe(false);
+    expect(isRevived(m({ installOk: false }))).toBe(false);
+  });
+});
 
 describe('runPipeline without containers', () => {
   it('reports a rejected repository as an error event and cleans up', async () => {
@@ -93,6 +106,7 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runPipeline on the dead-li
     expect(out).not.toBeNull();
     expect(out?.status).toBe('verified');
     expect(out?.safe).toBe(true);
+    expect(out?.revived).toBe(true);
     expect(out?.patch).toContain('Array.isArray');
     expect(out?.patch).not.toContain('package-lock.json'); // the fixture has no lockfile of its own
     expect(out?.reportMarkdown).not.toContain('package-lock.json');
@@ -117,6 +131,7 @@ describe.runIf(process.env.RUN_DOCKER_TESTS === '1')('runPipeline on the dead-li
     });
     expect(out?.status).toBe('verified');
     expect(out?.safe).toBe(true);
+    expect(out?.revived).toBe(true);
     expect(out?.reportMarkdown).toContain('rewrite removed Node APIs (rule-based, no model)');
     expect(out?.reportMarkdown).toContain('Repair attempts by the model: 0.');
     expect(out?.reportMarkdown).toContain('Verified: no behavior change found');

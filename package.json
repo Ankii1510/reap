@@ -12,11 +12,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "test": "npm run test --workspace worker",
+    "test": "npm run test --workspace worker && npm run test --workspace web",
     "dev:web": "npm run dev --workspace web",
     "dev:worker": "npm run dev --workspace worker",
     "docker:build": "docker build -q -t necromancer-node:latest --build-arg NODE_VERSION=24 docker/node && docker build -q -t necromancer-node:22 --build-arg NODE_VERSION=22 docker/node-legacy && docker build -q -t necromancer-node:16 --build-arg NODE_VERSION=16 docker/node-legacy && docker build -q -t necromancer-agent:latest docker/agent",
-    "typecheck": "npm run typecheck --workspace worker",
-    "skill:build": "esbuild worker/src/codemod/cli.ts --bundle --platform=node --format=esm --target=node18 --banner:js='#!/usr/bin/env node' --outfile=.kiro/skills/modernize-node-apis/scripts/modernize.mjs --log-level=warning"
+    "typecheck": "npm run typecheck --workspace worker && npm run typecheck --workspace web",
+    "skill:build": "esbuild worker/src/codemod/cli.ts --bundle --platform=node --format=esm --target=node18 --banner:js='#!/usr/bin/env node' --outfile=.kiro/skills/modernize-node-apis/scripts/modernize.mjs --log-level=warning",
+    "lint": "npm run lint --workspace web"
   }
 }

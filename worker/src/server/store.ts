@@ -100,13 +100,13 @@ export class RitualStore {
    * Stores the outputs first, then announces `done`, so a client that reacts to `done` can fetch the
    * patch and report right away. Without outputs, a ritual that has no terminal event yet is marked failed.
    */
-  finish(id: string, out: { patch: string; report: string; safe: boolean } | null): void {
+  finish(id: string, out: { patch: string; report: string; safe: boolean; revived: boolean } | null): void {
     const rec = this.records.get(id);
     if (!rec || rec.status !== 'running') return;
     if (out) {
       rec.patch = this.opts.redact(out.patch);
       rec.report = this.opts.redact(out.report);
-      this.append(id, { type: 'done', reportMarkdown: rec.report, safe: out.safe });
+      this.append(id, { type: 'done', reportMarkdown: rec.report, safe: out.safe, revived: out.revived });
     } else {
       this.append(id, { type: 'error', message: 'The ritual ended without a result.' });
     }

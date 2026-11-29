@@ -101,7 +101,7 @@ describe('RitualStore', () => {
     s.subscribe(r.id, 0, (_i, e) => {
       if (e.type === 'done') patchWhenDone = r.patch;
     });
-    s.finish(r.id, { patch: 'P', report: 'R', safe: true });
+    s.finish(r.id, { patch: 'P', report: 'R', safe: true, revived: true });
     expect(patchWhenDone).toBe('P');
     expect(r.status).toBe('done');
     expect(r.safe).toBe(true);
@@ -120,7 +120,7 @@ describe('RitualStore', () => {
     const s = mk();
     const r = s.create(URL_OK);
     s.append(r.id, { type: 'log', level: 'info', message: SECRET });
-    s.finish(r.id, { patch: SECRET, report: SECRET, safe: false });
+    s.finish(r.id, { patch: SECRET, report: SECRET, safe: false, revived: false });
     expect(JSON.stringify(r)).not.toContain(SECRET);
   });
 
@@ -128,7 +128,7 @@ describe('RitualStore', () => {
     let now = 0;
     const s = mk({ now: () => now });
     const done = s.create(URL_OK);
-    s.finish(done.id, { patch: '', report: '', safe: true });
+    s.finish(done.id, { patch: '', report: '', safe: true, revived: true });
     const stuck = s.create(URL_OK);
     now = 1500;
     expect(s.sweep()).toBe(1);
@@ -217,7 +217,7 @@ describe('worker HTTP app', () => {
   });
 
   const auth = { 'x-worker-secret': SECRET, 'content-type': 'application/json', 'x-client-id': 'visitor-1' };
-  const okResult: StartResult = { reportMarkdown: '# report', patch: 'diff --git a/x b/x', safe: true };
+  const okResult: StartResult = { reportMarkdown: '# report', patch: 'diff --git a/x b/x', safe: true, revived: true };
 
   async function boot(over: Partial<AppDeps> = {}) {
     const store = new RitualStore({ ttlMs: 60_000, maxEvents: 100, redact: makeRedactor([SECRET]) });
@@ -275,6 +275,7 @@ describe('worker HTTP app', () => {
     expect(events.map((e) => e.id)).toEqual(['0', '1', '2', '3']);
     const done = events.at(-1)?.event;
     expect(done?.type === 'done' && done.reportMarkdown).toBe('# report');
+    expect(done?.type === 'done' && done.revived).toBe(true);
 
     const snap = (await (await fetch(`${base}/rituals/${id}`, { headers: auth })).json()) as Record<string, unknown>;
     expect(snap).toMatchObject({ status: 'done', phase: 'done', safe: true, url: URL_OK });
@@ -323,6 +324,35 @@ describe('worker HTTP app', () => {
     setTimeout(release, 150);
     const messages = (await reading).flatMap((e) => (e.event.type === 'log' ? [e.event.message] : []));
     expect(messages).toEqual(['before', 'after']);
+  });
+
+  it('starts a bundled sample, with its own limit and a clear label', async () => {
+    const seenRituals: { url: string; sample?: string }[] = [];
+    const { post, base } = await boot({
+      limiter: new RateLimiter(1, 60_000),
+      sampleLimiter: new RateLimiter(3, 60_000),
+      start: async (r) => { seenRituals.push({ url: r.url, sample: r.sample }); return okResult; },
+    });
+    const first = await post({ sample: 'dead-lib' });
+    expect(first.status).toBe(202);
+    const { id } = (await first.json()) as { id: string };
+    expect(seenRituals).toEqual([{ url: 'sample:dead-lib', sample: 'dead-lib' }]);
+    const snap = (await (await fetch(`${base}/rituals/${id}`, { headers: auth })).json()) as { url: string };
+    expect(snap.url).toBe('sample:dead-lib');
+    // The GitHub limit (1) is separate from the sample limit (3).
+    expect((await post({ sample: 'dead-lib' })).status).toBe(202);
+    expect((await post({ sample: 'dead-lib' })).status).toBe(202);
+    expect((await post({ sample: 'dead-lib' })).status).toBe(429);
+    expect((await post({ url: URL_OK })).status).toBe(202);
+    expect((await post({ url: URL_OK })).status).toBe(429);
+  });
+
+  it('rejects unknown samples and does not let a sample name smuggle in a url', async () => {
+    const { post, calls } = await boot();
+    for (const sample of ['nope', '', 5, null, '__proto__', 'constructor', ['dead-lib']]) {
+      expect((await post({ sample })).status, JSON.stringify(sample)).toBe(400);
+    }
+    expect(calls).toEqual([]);
   });
 
   it('limits requests per client and still serves other clients', async () => {

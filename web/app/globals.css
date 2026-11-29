@@ -1,26 +1,95 @@
 @import "tailwindcss";
 
+@theme {
+  --color-bg: #0c0a12;
+  --color-surface: #15121f;
+  --color-surface2: #1e1a2e;
+  --color-edge: #3a3452;
+  --color-edge-strong: #8b83a8;
+  --color-text: #efeaf8;
+  --color-muted: #b9b2d0;
+  --color-ember: #ff9a52;
+  --color-alive: #6ee7a8;
+  --color-danger: #ff8499;
+  --color-warn: #ffd166;
+  --color-violet: #c1adff;
+  --color-ink: #140d06;
+
+  --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, rgb(193 173 255 / 0.12), transparent 70%),
+    radial-gradient(40rem 24rem at 90% 110%, rgb(255 154 82 / 0.08), transparent 70%),
+    var(--color-bg);
 }
+
+:focus-visible {
+  outline: 3px solid var(--color-violet);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--color-violet);
+  color: var(--color-ink);
+}
+
+/* The rising tombstone and the ember pulse. All motion stops when the visitor asks for less of it. */
+@keyframes necro-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes necro-crack {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes necro-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes necro-fog {
+  0% { transform: translateX(-6%); }
+  100% { transform: translateX(6%); }
+}
+
+.necro-pulse { animation: necro-pulse 2.4s ease-in-out infinite; }
+.necro-crack { stroke-dasharray: 120; animation: necro-crack 1.6s ease-out forwards; }
+.necro-rise { animation: necro-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.necro-fog { animation: necro-fog 9s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .necro-crack { stroke-dasharray: none; }
+}
+
+/* Rendered report (markdown). */
+.report h1 { font-family: var(--font-display); font-size: 1.6rem; margin: 0 0 1rem; }
+.report h2 { font-family: var(--font-display); font-size: 1.2rem; margin: 1.75rem 0 0.6rem; color: var(--color-ember); }
+.report p, .report li { line-height: 1.65; color: var(--color-text); }
+.report p { margin: 0.6rem 0; }
+.report ul { margin: 0.5rem 0 0.5rem 1.2rem; list-style: disc; }
+.report a { color: var(--color-violet); text-decoration: underline; }
+.report code { font-family: var(--font-mono); font-size: 0.85em; background: var(--color-surface2); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+.report .table-wrap { overflow-x: auto; margin: 0.8rem 0; }
+.report table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.report th, .report td { border: 1px solid var(--color-edge); padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; }
+.report th { background: var(--color-surface2); }

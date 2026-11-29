@@ -2,6 +2,7 @@ import { KiroCliContainerEngine, KiroCliHostEngine } from './engine/kiroCli';
 import { OpenAiCompatEngine } from './engine/openaiCompat';
 import { NoModelEngine, type ModelEngine } from './engine/types';
 import { runPipeline } from './pipeline/pipeline';
+import { sampleAutopsy } from './pipeline/sample';
 import { DockerRunner } from './sandbox/docker';
 import { createApp } from './server/app';
 import { loadConfig } from './server/config';
@@ -37,8 +38,17 @@ const app = createApp({
   secret: config.secret,
   store,
   limiter: new RateLimiter(config.ratePerHour, 60 * 60_000),
+  sampleLimiter: new RateLimiter(30, 60 * 60_000),
   maxConcurrent: config.maxConcurrent,
-  start: (ritual, emit) => runPipeline({ runner, engine, url: ritual.url, emit, githubToken: config.githubToken }),
+  start: (ritual, emit) =>
+    runPipeline({
+      runner,
+      engine,
+      url: ritual.url,
+      emit,
+      githubToken: config.githubToken,
+      ...(ritual.sample ? { autopsy: sampleAutopsy(runner, emit) } : {}),
+    }),
   log: (m) => console.error(m),
 });
 

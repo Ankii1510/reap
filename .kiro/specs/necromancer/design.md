@@ -160,6 +160,13 @@ Rituals are kept in memory for one hour. Events pass through a redactor that rem
 
 Pipeline (`runPipeline`): autopsy, ritual, verification with corrections, report. Failures end in one `error` event with a generic message for unexpected errors. The workspace is deleted on every path. A lockfile that the autopsy created for a repo that had none is left out of the patch.
 
+## Web app
+Next.js 16 (App Router, Cache Components). The browser only talks to the web app. Route handlers under `app/api/rituals` call the worker with the shared secret, which is read on the server and has no `NEXT_PUBLIC_` prefix. They validate the ritual id (24 hex characters) before any request, accept only `{ url }` or `{ sample }` on start, return only the fields the page needs, replace worker errors that a visitor cannot act on with a generic message, and hash the first `x-forwarded-for` address into the anonymous client id used for rate limiting. The event route streams the worker's SSE response through and passes `Last-Event-ID` on.
+
+Pages: `/` (static: address form, "Try the sample", how it works, limits) and `/ritual/[id]` (the id is read inside `<Suspense>`). `RitualView` follows a ritual through `EventSource` and a pure reducer that ignores events it has applied already, so a reload or a reconnect replays safely. The tombstone rises to a living card when the worker's `done` event says `revived`, which is measured: dependencies install and every test passes. The vitality score is shown beside it. Verification, the live log (a `role="log"` region), the report (markdown rendered without raw HTML) and the patch download complete the page.
+
+Accessibility: AA contrast is tested from the palette (`lib/palette.test.ts`), focus rings are 3:1, motion stops under `prefers-reduced-motion`, every picture has a text equivalent, and status is never shown by color alone.
+
 ## Resurrection Report
 Markdown with: before/after score table, changes by category, test results, verification result with evidence, remaining problems. Also a `git diff` patch bundle. Optional fork push uses the user's GitHub token with `public_repo` scope; the original repo is never written to.
 

@@ -69,5 +69,6 @@ export type RitualEvent =
   | { type: 'score'; when: 'before' | 'after'; value: VitalityScore }
   | { type: 'iteration'; n: number; testsPassed: number; testsFailed: number }
   | { type: 'verification'; result: VerificationResult }
-  | { type: 'done'; reportMarkdown: string; safe: boolean }
+  /** `revived` is true when the install works and every test passes, so the library is usable again. */
+  | { type: 'done'; reportMarkdown: string; safe: boolean; revived: boolean }
   | { type: 'error'; message: string };

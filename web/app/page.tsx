@@ -1,69 +1,68 @@
-import Image from "next/image";
+import { StartForm } from '@/components/StartForm';
+
+const STEPS = [
+  { n: '1', title: 'Autopsy', text: 'The library is cloned and tested in a sandbox with no network. Tests, known vulnerabilities and outdated packages are measured, and a vitality score is computed.' },
+  { n: '2', title: 'Ritual', text: 'Dependencies are updated. Node.js APIs that newer versions removed are rewritten by a parser. A model is asked only for what is left, and it can never edit a test.' },
+  { n: '3', title: 'Verification', text: 'The revived package runs next to the original on the same generated inputs. Any difference in result is listed with the input that caused it.' },
+  { n: '4', title: 'Report', text: 'A report with every number from a measurement, and a patch you can read before you use it.' },
+] as const;
+
+const PROMISES = [
+  { title: 'Rules before models', text: 'A removed call such as util.isString is rewritten by a parser and checked against real Node 22. No guessing.' },
+  { title: 'Tests are never touched', text: 'A patch that edits a test file is thrown away. Green tests have to mean something.' },
+  { title: 'Proof, or a clear no', text: 'The verdict is verified, unsafe or inconclusive. The seed and the inputs are shown, so anyone can repeat it.' },
+] as const;
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="mx-auto w-full max-w-6xl px-4">
+      <section className="flex flex-col items-center gap-8 py-16 text-center sm:py-24">
+        <p className="text-sm tracking-[0.3em] text-ember">RESURRECTION</p>
+        <h1 className="max-w-3xl font-display text-4xl leading-tight text-text sm:text-6xl">Bring dead libraries back to life.</h1>
+        <p className="max-w-2xl text-lg text-muted">
+          Paste a GitHub repository. Necromancer repairs it for modern Node.js, then proves that the public API still behaves the same.
+        </p>
+        <StartForm />
+      </section>
+
+      <section aria-labelledby="how-title" className="py-10">
+        <h2 id="how-title" className="mb-6 font-display text-2xl text-text">
+          How the ritual works
+        </h2>
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s) => (
+            <li key={s.n} className="rounded-2xl border border-edge bg-surface p-5">
+              <span aria-hidden className="font-display text-3xl text-ember">{s.n}</span>
+              <h3 className="mt-2 font-display text-lg text-text">{s.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="trust-title" className="py-10">
+        <h2 id="trust-title" className="mb-6 font-display text-2xl text-text">
+          Why you can trust the result
+        </h2>
+        <ul className="grid gap-4 md:grid-cols-3">
+          {PROMISES.map((p) => (
+            <li key={p.title} className="rounded-2xl border border-edge bg-surface2 p-5">
+              <h3 className="font-display text-lg text-alive">{p.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-text">{p.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="limits-title" className="py-10 pb-16">
+        <h2 id="limits-title" className="mb-3 font-display text-2xl text-text">
+          What it cannot do
+        </h2>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted">
+          Only public npm packages that have a real test script. Verification calls exported functions with up to three arguments, so classes, callbacks, streams and stateful behavior are not
+          exercised. A passing check is evidence, not a proof, so read the patch before you use it.
+        </p>
+      </section>
     </div>
   );
 }
