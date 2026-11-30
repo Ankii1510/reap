@@ -130,6 +130,20 @@ Safeguards: only names that really are the core module are rewritten (not a para
 
 Run with `NO_MODEL=1` the ritual uses only this step and the dependency steps. The same code is shipped as the Agent Skill `.kiro/skills/modernize-node-apis` with a bundled single-file script (`npm run skill:build`) that any agent can run with plain `node`.
 
+## Agent skill (any LLM, no key)
+`.kiro/skills/necromancer` packages the ritual for any agent that can run shell commands. The agent plays the model. A single-file script (`scripts/necromancer.mjs`, built with esbuild) does everything that can be measured, by running the same code as the worker:
+
+| Command | What it does | Reused from the worker |
+| --- | --- | --- |
+| `autopsy` | Installs without scripts, runs the tests, `npm audit`, `npm outdated`, computes the vitality score, prints what failed. | `measureRepo`, `computeVitality` |
+| `modernize` | Rule-based rewrite of removed Node APIs. | `applyCodemod` |
+| `verify --base <ref>` | Extracts the original from git, runs original and revived package on seeded generated inputs, on the newest Node where the original works. Exit 0 verified, 1 unsafe, 3 inconclusive. | `runVerification` |
+| `report` | Builds the Resurrection Report from saved results. | `buildReport` |
+
+The only new runtime piece is `LocalRunner`, which implements the same `SandboxRunner` interface as the Docker runner but runs on the host. It maps the pipeline's `/work` and mount paths to real folders in one pass, takes older Node versions from `npx node@<major>`, and stops a command together with everything it started when the time runs out. It has no isolation, which the skill says before it starts. The web app remains the sandboxed way to revive code that is not trusted.
+
+Tests: argument and usage errors, a rebuild-and-compare check that the committed bundles match the source, the `SKILL.md` format, and a real-process run (`RUN_LOCAL_E2E=1`) that revives the fixture, catches a quiet behavior change by exit code, and builds the report.
+
 ## Model engines
 The ritual and the correction loop talk to a `ModelEngine`. Exactly one is configured through environment variables:
 

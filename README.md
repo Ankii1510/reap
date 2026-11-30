@@ -17,7 +17,7 @@ Built with Kiro for Kiroween 2026 (category: Resurrection).
 - `worker/` ritual pipeline, sandbox control, HTTP API with server-sent events
 - `shared/` event types shared by both
 - `docker/` images for the sandboxes (Node 24, Node 22 and 16 for baselines, Kiro CLI agent)
-- `.kiro/` specs, steering and the `modernize-node-apis` Agent Skill that were used to build this
+- `.kiro/` specs and steering used to build this, and the two Agent Skills described below
 
 ## Model engines (pick one in `.env`)
 | Setting | Engine |
@@ -46,8 +46,20 @@ npm test                                  # fast tests
 RUN_DOCKER_TESTS=1 npm test --workspace worker   # also runs real containers
 ```
 
-## The skill
-`.kiro/skills/modernize-node-apis` is the same codemod as a portable Agent Skill with a single-file script. Any agent that can run a shell command can use it: `node .kiro/skills/modernize-node-apis/scripts/modernize.mjs <dir> --dry-run`. Rebuild it with `npm run skill:build`.
+## The skills (use any LLM, no API key, no Docker)
+Two portable [Agent Skills](https://kiro.dev/docs/skills/) live in `.kiro/skills/`. Any agent that can read a `SKILL.md` and run shell commands can use them: Kiro, Claude Code and others. The agent is the model, so nothing needs a key.
+
+- **`necromancer`** is the whole ritual as a skill. The script does what can be measured (`autopsy`, `modernize`, `verify`, `report`) and the agent does the repair. Ask your agent: *"Use the necromancer skill to revive this library."*
+- **`modernize-node-apis`** is only the rule-based rewrite of removed Node.js APIs.
+
+```bash
+S=.kiro/skills/necromancer/scripts/necromancer.mjs
+node $S autopsy .  --save /tmp/before.json     # tests, vulnerabilities, vitality score, what failed
+node $S modernize .                            # rewrite removed Node APIs, no model needed
+node $S verify .   --base <original commit>    # original vs revived on the same generated inputs
+node $S report .   --before /tmp/before.json --after /tmp/after.json --verify /tmp/verify.json
+```
+The skill runs the repository's own code on your machine without a sandbox, so use it on code you would run yourself. The web app is the sandboxed way to revive code you do not trust. Rebuild the scripts with `npm run skill:build`. A test checks that the committed scripts match the source.
 
 ## Limits
 Public npm packages with a real test script only. Verification calls exported functions with up to three arguments, so classes, callbacks, streams and stateful behavior are not exercised. A passing check is evidence, not a proof.
