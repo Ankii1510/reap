@@ -6,4 +6,4 @@
 - [x] 4. Bundle the CLI into `.kiro/skills/reap/scripts/reap.mjs`, write `SKILL.md`, add a staleness test. _Req: R4_
 - [x] 5. `mcp.ts` with three tools. Test over a real stdio connection with the SDK client. _Req: R5_
 - [x] 6. `.kiro/settings/mcp.json` and three hooks in `.kiro/hooks`. _Req: R5.4, R6_
-- [ ] 7. README section and Kiro usage write-up. _Req: all_
+- [x] 7. README section and Kiro usage write-up. _Req: all_

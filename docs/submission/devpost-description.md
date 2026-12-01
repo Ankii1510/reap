@@ -1,0 +1,43 @@
+# Devpost text (paste into the submission form)
+
+**Project name:** Reap (with Necromancer)
+**Category:** Resurrection
+**One line:** Find what is dead in a JavaScript repository, draw it as a graveyard, and bring removed Node.js APIs back to life with a patch you can check.
+
+## Inspiration
+Every old project is a small graveyard. Files nobody imports, packages with known holes, 900-line files, TODOs from 2019. And the abandoned npm libraries that stopped working when Node.js removed `util.isString`. We wanted one place that shows the dead weight, and a way to revive what is worth keeping that does not ask you to trust a model.
+
+## What it does
+**Reap** scans any public GitHub repository, in the browser, with no server and no key. Unused files become tombstones, vulnerable dependencies become zombies, files over 400 lines become haunted houses, and old TODO, FIXME and HACK comments become ghosts. Click one to see why it was flagged and copy the command that deals with it (`git rm`, `npm uninstall`). Export it all as a Markdown checklist.
+**Revive** rewrites Node.js APIs that newer versions removed (`util.isString`, `fs.F_OK` and friends) by parsing the code, never touching tests, and gives a `git apply` patch. It says plainly that the patch was not executed.
+**Necromancer** is the proof half. It revives an abandoned npm library, then runs the original and the revived code on the same generated inputs and reports `VERIFIED`, `UNSAFE` or `INCONCLUSIVE`, with every number taken from a measurement. It runs in Docker sandboxes with no network, or as an agent skill on your own machine.
+Everything also works inside Kiro: a skill, an MCP server with three tools, and hooks.
+
+## How we built it
+In the Kiro IDE, spec first for the engine and the Kiro tools, with steering for the rules we never wanted to break (every claim comes from a measured command, tests are never edited, spooky styling keeps WCAG AA contrast). Next.js and React for the app, an `acorn`-based codemod shared by the browser and the worker, the GitHub REST API and OSV.dev for data, Docker for sandboxes. Property-based tests (fast-check) cover the parts that are easy to get subtly wrong: import extraction, reachability, shell quoting and the unified diff, which is checked against the real `git apply`.
+Details: `docs/KIRO_USAGE.md` in the repository.
+
+## Challenges
+- Finding unused files without running code. The first version flagged 26 live files in our own monorepo. Entry points and path aliases are now read per package, and a test keeps it that way.
+- A diff generator that `git apply` really accepts. A property test found the case we had missed (a line that gains a final line break).
+- Being honest. A browser cannot run a repository, so Revive says "not executed" and points to Necromancer for proof.
+
+## Accomplishments
+A map that is fun to click and still readable (contrast is tested), one analyzer that gives the same answer in the browser, the CLI and the MCP server, and a verification step that can say "unsafe".
+
+## What we learned
+Writing the requirement first ("never write outside the folder") produced the hostile-path tests before the code existed. Steering that turns into a failing test, such as the contrast rule, is worth far more than steering that is only a reminder.
+
+## What's next
+Per-line comment age, more removed-API rules, a hosted Necromancer worker, and a Kiro power that bundles the three tools.
+
+## Built with
+TypeScript, Next.js, React, Tailwind CSS, acorn, Docker, GitHub REST API, OSV.dev, Model Context Protocol, fast-check, Vitest, Kiro
+
+## Links
+- Live app: https://web-production-a69e487a.up.railway.app
+- Code: https://github.com/nehaiqoo-source/reap
+- Video: (YouTube link, added when uploaded)
+
+## Notes for judges (do not need a login)
+Open `/reap`, click `haunted-express`, click a zombie, scroll to Revive. Or paste any public JavaScript repository URL. Necromancer needs Docker, so the home page explains how to run it with the skill.

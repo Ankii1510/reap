@@ -1,0 +1,47 @@
+# How Kiro was used
+
+This is written for the judges of Kiroween 2026. It says what was used, what it changed, and what was not used or not checked.
+
+## What was built with which Kiro
+- **Kiro IDE (agent chat, autopilot).** Almost all code, tests and docs in this repository were written in the Kiro IDE by working with its agent: the monorepo, the sandbox and verification engine, the web app, the analyzer, the skills, the MCP server and the hooks.
+- **Kiro CLI.** Necromancer's worker has an engine that runs Kiro CLI in headless mode inside a container (`worker/src/engine/kiroCli.ts`). It needs a paid Kiro API key, which the builder did not have, so that engine has **not been run end to end**. The demo uses the rule-based engine (`NO_MODEL=1`), which needs no key.
+- **Not used:** Kiro Web, Kiro Crew, custom agents, Kiro powers.
+
+## Specs
+- `.kiro/specs/necromancer/`: `requirements.md` (user stories with EARS-style acceptance criteria, R1 to R7), `design.md` and `tasks.md` (32 tasks, 26 done at the time of writing). Every task cites the requirement it serves. The core pure functions (vitality score, patch guard, export diff) were written from these criteria first.
+- `.kiro/specs/reap-kiro-tools/`: requirements, design and tasks for the Reap CLI, skill, MCP server and hooks. **This one was written before the code.**
+- **Reap's web app has no spec.** It was built in conversation, with tests, from a written idea. We did not write a spec after the fact and call it spec-driven.
+
+**Spec against vibe, as it went:** writing `reap-kiro-tools/requirements.md` first is the reason some tests exist at all. R3.2 ("never write outside the given folder") and R5.2 ("errors are tool results, not crashes") became the hostile-path, symbolic-link and bad-input tests before any handler existed. The conversation-built Reap web app got its equivalent checks only after a bug showed up (it flagged 26 live files of this very repository as unused, because it did not understand monorepos). The spec-first code has not shown a bug of that kind so far.
+
+## Steering
+- `.kiro/steering/product.md` and `tech.md` are always included. They fixed the vocabulary (autopsy, ritual, verification), the scope rules ("every claim in the report comes from a measured command result") and the engineering rules (all Docker calls go through one module, arguments as arrays, secrets only from the environment, spooky styling must keep WCAG AA contrast).
+- What worked best: the contrast rule. It turned into `web/lib/palette.ts` plus a test that checks every text and control color pair, and a pixel-level scan of the rendered pages. The Halloween theme was changed several times without breaking readability, because the test failed first.
+- `.kiro/steering/reap.md` is included only when a file under `web/src/analyzer/` is read. It holds the analyzer's rules (pure functions, no code execution, how to label estimates).
+
+## Hooks (`.kiro/hooks/`)
+1. `reap-revive-check-on-save`: after a `.js`, `.cjs` or `.mjs` file is saved, prints whether it uses a removed Node.js API. Reads only.
+2. `reap-summary-after-task`: after each spec task, prints how many unused files, oversized files and old comments the project has.
+3. `never-edit-tests-when-reviving`: before a write, reminds the agent that a revival must not change test files. This is Necromancer's central rule, as a guard.
+
+Hooks start on the next Kiro session. The two command hooks' commands were run by hand and work. We did not watch the hooks fire inside the IDE.
+
+## MCP (`.kiro/settings/mcp.json`)
+The `reap` server (`reap/src/mcp.ts`) gives the agent three tools: `reap_scan`, `reap_revive`, `reap_checklist`. Read-only tools are auto-approved. `reap_revive` is a dry run unless `apply: true`.
+With it, the agent can look at the dead weight of the project it is working on and ask for a patch while it works, without leaving the chat. It was tested with the MCP SDK's client over in-memory and over a real stdio connection (the exact command from the config). Connecting it inside the Kiro IDE is a matter of opening this repository as the workspace.
+
+## Skills (`.kiro/skills/`)
+`necromancer`, `modernize-node-apis` and `reap`: portable Agent Skills. Each ships a bundled script that needs only Node.js, a `SKILL.md` that tells the agent what to measure and what never to do, and a test that fails when the bundled script is older than its source. The skills let any agent with its own model do the work, so no key is needed for the demo.
+
+## Property-based testing (fast-check)
+Used for properties that unit tests tend to miss:
+- Vitality score: bounded 0 to 100 and monotonic in passed tests.
+- Patch guard: any patch that touches a test file is rejected.
+- Import extraction: every generated `import`, `export from`, `require` and `import()` is found, and none inside comments or strings.
+- Unused-file detection: a file is flagged exactly when no entry reaches it; adding an import never adds a flag; cycles end.
+- Shell quoting: for random strings, the quoted text read back by a real `sh` equals the input.
+- Unified diff: for random pairs of texts (including no final line break and empty files) the diff is accepted by the real `git apply` and gives exactly the new text. **This found a real bug:** a counterexample, `"c"` to `"c\na"`, showed that a line gaining a line break was written as unchanged. It is fixed, and the property now runs 200 cases.
+- The codemod is also compared with real Node 22 and Node 24 in containers (`RUN_DOCKER_TESTS=1`).
+
+## Numbers
+Worker: 175 tests run, 24 more need Docker. Web: 85. Reap: 23.
