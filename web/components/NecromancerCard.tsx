@@ -8,8 +8,8 @@ export async function NecromancerCard() {
   await connection();
   const live = workerConfigured();
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center sm:p-8">
-      <Pumpkin className="mx-auto h-10 w-10" />
+    <div className="necro-pop flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ember sm:p-8">
+      <Pumpkin className="necro-glow mx-auto h-10 w-10" />
       <h2 className="font-display text-2xl text-text">Necromancer</h2>
       <p className="text-muted">Repairs an abandoned npm library for modern Node.js, then runs its tests and the old and new code side by side to check that nothing changed.</p>
       {live ? (

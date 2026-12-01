@@ -45,18 +45,20 @@ export function GraveyardMap({ findings, selectedId, onSelect }: Props) {
                 <p className="mt-6 pb-4 text-sm text-muted">Nothing is buried here.</p>
               ) : (
                 <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(6.75rem,1fr))] gap-2">
-                  {visible.map((f) => {
+                  {visible.map((f, index) => {
                     const selected = f.id === selectedId;
                     return (
-                      <li key={f.id}>
+                      <li key={f.id} className="necro-pop" style={{ '--i': index } as React.CSSProperties}>
                         <button
                           type="button"
                           onClick={() => onSelect(f)}
                           aria-pressed={selected}
                           aria-label={`${label.creature}: ${f.title}${f.line ? `, line ${f.line}` : ''}`}
-                          className={`flex h-full w-full flex-col items-center gap-1 rounded-xl border-2 p-2 text-center transition-colors hover:bg-surface2 ${selected ? z.selected : 'border-transparent'}`}
+                          className={`necro-creature flex h-full w-full flex-col items-center gap-1 rounded-xl border-2 p-2 text-center transition-colors hover:bg-surface2 ${selected ? `${z.selected} necro-selected` : 'border-transparent'}`}
                         >
-                          <KindIcon kind={kind} className="h-12 w-11" />
+                          <span className="necro-float" style={{ '--d': index % 7 } as React.CSSProperties}>
+                            <KindIcon kind={kind} className="h-12 w-11" />
+                          </span>
                           <span className="w-full break-words text-xs leading-tight text-text [overflow-wrap:anywhere]">{f.title.length > 34 ? `${f.title.slice(0, 33)}…` : f.title}</span>
                         </button>
                       </li>

@@ -99,7 +99,73 @@ body {
   50% { filter: drop-shadow(0 0 22px rgb(255 212 71 / 0.95)); }
 }
 
+@keyframes necro-float {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-5px) rotate(1.5deg); }
+}
+@keyframes necro-pop {
+  0% { opacity: 0; transform: translateY(26px) scale(0.7); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes necro-wobble {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-7deg) scale(1.1); }
+  60% { transform: rotate(6deg) scale(1.1); }
+}
+@keyframes necro-sway-arms {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes necro-window {
+  0%, 100% { opacity: 1; }
+  38% { opacity: 0.35; }
+  44% { opacity: 1; }
+  72% { opacity: 0.6; }
+}
+@keyframes necro-slide {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes necro-sweep {
+  from { left: 2%; }
+  to { left: 86%; }
+}
+@keyframes necro-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes necro-ring {
+  0% { box-shadow: 0 0 0 0 rgb(207 176 255 / 0.55); }
+  100% { box-shadow: 0 0 0 14px rgb(207 176 255 / 0); }
+}
+@keyframes necro-tomb-pop {
+  0%, 12% { transform: translateY(26px); opacity: 0; }
+  28%, 70% { transform: translateY(0); opacity: 1; }
+  88%, 100% { transform: translateY(26px); opacity: 0; }
+}
+
 .necro-pulse { animation: necro-pulse 2.4s ease-in-out infinite; }
+.necro-float { animation: necro-float calc(3.2s + var(--d, 0) * 0.35s) ease-in-out calc(var(--d, 0) * -0.6s) infinite; }
+.necro-pop { animation: necro-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(min(var(--i, 0), 16) * 55ms) both; }
+.necro-creature:hover svg { animation: necro-wobble 0.6s ease-in-out; }
+.necro-arms { transform-box: fill-box; transform-origin: 50% 20%; animation: necro-sway-arms 1.8s ease-in-out infinite; }
+.necro-window { animation: necro-window 3.6s ease-in-out infinite; }
+.necro-window-b { animation-delay: -1.7s; }
+.necro-slide { animation: necro-slide 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.necro-selected { animation: necro-ring 1.6s ease-out infinite; }
+.necro-sweep { animation: necro-sweep 3.4s ease-in-out infinite alternate; }
+.necro-shimmer {
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.35) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: necro-shimmer 1.6s linear infinite;
+}
+.necro-tomb { animation: necro-tomb-pop 3.6s ease-in-out infinite; }
+
+/* Buttons that carry the main action lift a little and glow. */
+.bg-ember { transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+.bg-ember:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgb(255 138 43 / 0.35); }
+.bg-ember:not(:disabled):active { transform: translateY(0); box-shadow: none; }
 .necro-crack { stroke-dasharray: 120; animation: necro-crack 1.6s ease-out forwards; }
 .necro-rise { animation: necro-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .necro-fog { animation: necro-fog 9s ease-in-out infinite alternate; }

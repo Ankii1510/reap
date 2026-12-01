@@ -35,9 +35,14 @@ export function RevivePanel({ sources }: { sources: ReadonlyMap<string, string> 
 
   const found = result.files.length > 0;
   return (
-    <section aria-labelledby="revive-title" className="rounded-3xl border-2 border-edge bg-surface p-5 sm:p-6">
+    <section aria-labelledby="revive-title" className="necro-pop rounded-3xl border-2 border-edge bg-surface p-5 sm:p-6">
       <div className="flex items-center gap-3">
-        <Pumpkin className="h-8 w-8 shrink-0" />
+        <span className="relative shrink-0" aria-hidden>
+          <Pumpkin className="necro-glow h-8 w-8" />
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="necro-wisp pointer-events-none absolute left-1/2 top-0 h-2 w-2 rounded-full bg-warn" style={{ marginLeft: `${(i - 1) * 9}px`, animationDelay: `${i * 1.1}s` }} />
+          ))}
+        </span>
         <div>
           <h2 id="revive-title" className="font-display text-xl text-text">
             Revive

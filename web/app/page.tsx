@@ -27,7 +27,7 @@ export default function Home() {
           RESURRECTION
           <Pumpkin className="h-6 w-6" />
         </p>
-        <h1 className="necro-flicker max-w-3xl font-display text-4xl leading-tight text-text sm:text-6xl">Raise the dead. Reap the rest.</h1>
+        <h1 className="necro-flicker max-w-3xl text-balance font-display text-4xl leading-tight text-text sm:text-6xl">Raise the dead. Reap the rest.</h1>
         <p className="max-w-2xl text-lg text-muted">Two tools for old code. Pick the one you need.</p>
       </section>
 
@@ -35,8 +35,8 @@ export default function Home() {
         <Suspense fallback={<div className="rounded-3xl border-2 border-edge bg-surface p-8 text-center text-muted">Loading…</div>}>
           <NecromancerCard />
         </Suspense>
-        <div className="flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center sm:p-8">
-          <Ghost className="mx-auto h-10 w-8" />
+        <div className="necro-pop flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ember sm:p-8">
+          <Ghost className="necro-ghost mx-auto h-10 w-8" />
           <h2 className="font-display text-2xl text-text">Reap</h2>
           <p className="text-muted">
             Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, draws them on a graveyard map, and can revive removed Node.js APIs with a patch.
@@ -58,7 +58,7 @@ export default function Home() {
           {STEPS.map((s, i) => {
             const Icon = STEP_ICONS[i] ?? SkullIcon;
             return (
-            <li key={s.n} className="rounded-2xl border border-edge bg-surface p-5 transition-colors hover:border-ember">
+            <li key={s.n} className="necro-pop rounded-2xl border border-edge bg-surface p-5 transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ember" style={{ '--i': i } as React.CSSProperties}>
               <div className="flex items-center justify-between">
                 <span aria-hidden className="font-display text-3xl text-ember">{s.n}</span>
                 <Icon className="h-9 w-9 text-violet" />
@@ -77,7 +77,7 @@ export default function Home() {
         </h2>
         <ul className="grid gap-4 md:grid-cols-3">
           {PROMISES.map((p) => (
-            <li key={p.title} className="rounded-2xl border border-edge bg-surface2 p-5">
+            <li key={p.title} className="necro-pop rounded-2xl border border-edge bg-surface2 p-5" style={{ '--i': PROMISES.indexOf(p) } as React.CSSProperties}>
               <h3 className="font-display text-lg text-alive">{p.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-text">{p.text}</p>
             </li>

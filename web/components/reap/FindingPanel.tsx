@@ -46,7 +46,7 @@ export function FindingPanel({ finding, onClose }: { finding: Finding; onClose: 
   useEffect(() => heading.current?.focus(), [finding.id]);
 
   return (
-    <aside aria-label="Details" className="rounded-2xl border-2 border-edge-strong bg-surface p-5">
+    <aside aria-label="Details" className="necro-slide rounded-2xl border-2 border-edge-strong bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <KindIcon kind={finding.kind} className="h-14 w-12 shrink-0" />

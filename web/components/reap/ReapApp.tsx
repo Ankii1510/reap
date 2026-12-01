@@ -6,13 +6,12 @@ import { SAMPLES } from '@/src/samples';
 import { FindingPanel } from './FindingPanel';
 import { GraveyardMap } from './GraveyardMap';
 import { RevivePanel } from './RevivePanel';
+import { ScanScene } from './ScanScene';
+import { CountUp } from './CountUp';
+import { KindIcon } from './icons';
 
 type Scan = { result: ScanResult; sources: ReadonlyMap<string, string> };
 type State = { phase: 'idle' } | { phase: 'scanning'; progress: Progress } | { phase: 'done'; scan: Scan } | { phase: 'error'; message: string };
-
-function describe(p: Progress): string {
-  return p.total ? `${p.step} (${p.done ?? 0} of ${p.total})` : p.step;
-}
 
 function download(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
@@ -123,19 +122,15 @@ export function ReapApp() {
         </div>
       </form>
 
-      <div aria-live="polite" role="status" className="text-center text-sm text-muted">
-        {state.phase === 'scanning' ? (
-          <p>
-            {describe(state.progress)}…{' '}
-            <button type="button" onClick={() => {
-                abort.current?.abort();
-                setState({ phase: 'idle' });
-              }} className="font-semibold text-violet underline">
-              Cancel
-            </button>
-          </p>
-        ) : null}
-      </div>
+      {state.phase === 'scanning' ? (
+        <ScanScene
+          progress={state.progress}
+          onCancel={() => {
+            abort.current?.abort();
+            setState({ phase: 'idle' });
+          }}
+        />
+      ) : null}
       {state.phase === 'error' ? (
         <p role="alert" className="mx-auto max-w-2xl rounded-lg border border-danger bg-surface p-3 text-sm text-danger">
           {state.message}
@@ -153,11 +148,22 @@ function Results({ result, sources, selected, onSelect, headingRef }: { result: 
     <section aria-labelledby="results-title" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 id="results-title" ref={headingRef} tabIndex={-1} className="font-display text-2xl text-text [overflow-wrap:anywhere]">
+          <h2 id="results-title" ref={headingRef} tabIndex={-1} className="font-display text-2xl text-text outline-none [overflow-wrap:anywhere]">
             {result.repo}
           </h2>
-          <p className="mt-1 text-sm text-muted">
-            {counts.map((c) => `${c.n} ${(c.n === 1 ? KIND_LABEL[c.kind].creature : KIND_LABEL[c.kind].plural).toLowerCase()}`).join(' · ')}. Read {result.stats.sourceFiles} source files of {result.stats.treeFiles}, checked {result.stats.dependencies} dependencies.
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {counts.map((c) => (
+              <li key={c.kind} className="necro-pop flex items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-1.5" style={{ '--i': KIND_ORDER.indexOf(c.kind) } as React.CSSProperties}>
+                <KindIcon kind={c.kind} className="h-7 w-6" />
+                <span className="font-display text-2xl text-text">
+                  <CountUp to={c.n} />
+                </span>
+                <span className="text-sm text-muted">{(c.n === 1 ? KIND_LABEL[c.kind].creature : KIND_LABEL[c.kind].plural).toLowerCase()}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-muted">
+            Read {result.stats.sourceFiles} source files of {result.stats.treeFiles}, checked {result.stats.dependencies} dependencies.
           </p>
         </div>
         <button type="button" onClick={() => download('reap-checklist.md', toChecklist(result))} className="rounded-xl bg-ember px-5 py-2.5 font-semibold text-ink hover:brightness-110">
@@ -177,7 +183,7 @@ function Results({ result, sources, selected, onSelect, headingRef }: { result: 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <GraveyardMap findings={result.findings} selectedId={selected?.id ?? null} onSelect={onSelect} />
         <div className="lg:sticky lg:top-4">
-          {selected ? <FindingPanel finding={selected} onClose={() => onSelect(null)} /> : <p className="rounded-2xl border-2 border-dashed border-edge p-5 text-sm text-muted">Pick a creature on the map to see where it is, why it was flagged and a command to deal with it.</p>}
+          {selected ? <FindingPanel key={selected.id} finding={selected} onClose={() => onSelect(null)} /> : <p className="rounded-2xl border-2 border-dashed border-edge p-5 text-sm text-muted">Pick a creature on the map to see where it is, why it was flagged and a command to deal with it.</p>}
         </div>
       </div>
       <RevivePanel sources={sources} />
