@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clientId, describeFailure, RITUAL_ID_RE, workerEnv, workerFetch, WorkerUnavailable } from './worker';
+import { clientId, describeFailure, RITUAL_ID_RE, workerEnv, workerFetch, WorkerUnavailable, workerConfigured } from './worker';
 
 const SECRET = 'a-very-long-worker-secret-0123456789';
 
@@ -83,5 +83,20 @@ describe('workerFetch', () => {
     const err = await workerFetch('/x').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(WorkerUnavailable);
     expect((err as Error).message).not.toContain('127.0.0.1');
+  });
+});
+
+describe('workerConfigured', () => {
+  const secret = 'x'.repeat(32);
+  it('needs a secret', () => {
+    expect(workerConfigured({ WORKER_URL: 'https://w.example', NODE_ENV: 'production' })).toBe(false);
+    expect(workerConfigured({ WORKER_SECRET: 'short', WORKER_URL: 'https://w.example' })).toBe(false);
+  });
+  it('needs the address to be set on purpose in production', () => {
+    expect(workerConfigured({ WORKER_SECRET: secret, NODE_ENV: 'production' })).toBe(false);
+    expect(workerConfigured({ WORKER_SECRET: secret, NODE_ENV: 'production', WORKER_URL: 'https://w.example' })).toBe(true);
+  });
+  it('uses the local default in development', () => {
+    expect(workerConfigured({ WORKER_SECRET: secret, NODE_ENV: 'development' })).toBe(true);
   });
 });

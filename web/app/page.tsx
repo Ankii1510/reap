@@ -1,6 +1,7 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { CauldronIcon, EyeIcon, Ghost, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
-import { StartForm } from '@/components/StartForm';
+import { NecromancerCard } from '@/components/NecromancerCard';
 
 const STEP_ICONS = [SkullIcon, CauldronIcon, EyeIcon, ScrollIcon] as const;
 
@@ -31,19 +32,14 @@ export default function Home() {
       </section>
 
       <section aria-label="Choose a tool" className="grid gap-6 py-10 lg:grid-cols-2">
-        <div className="flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center sm:p-8">
-          <Pumpkin className="mx-auto h-10 w-10" />
-          <h2 className="font-display text-2xl text-text">Necromancer</h2>
-          <p className="text-muted">Paste an abandoned npm library. Necromancer repairs it for modern Node.js, then proves that the public API still behaves the same.</p>
-          <div className="mt-2 flex justify-center">
-            <StartForm />
-          </div>
-        </div>
+        <Suspense fallback={<div className="rounded-3xl border-2 border-edge bg-surface p-8 text-center text-muted">Loading…</div>}>
+          <NecromancerCard />
+        </Suspense>
         <div className="flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center sm:p-8">
           <Ghost className="mx-auto h-10 w-8" />
           <h2 className="font-display text-2xl text-text">Reap</h2>
           <p className="text-muted">
-            Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, and draws them on a graveyard map.
+            Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, draws them on a graveyard map, and can revive removed Node.js APIs with a patch.
           </p>
           <p className="text-sm text-muted">Runs in your browser. No server and no key.</p>
           <div className="mt-auto flex justify-center pt-2">

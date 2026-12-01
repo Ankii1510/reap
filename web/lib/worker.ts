@@ -24,6 +24,15 @@ export function workerEnv(env: Record<string, string | undefined> = process.env)
   return { url, secret };
 }
 
+/**
+ * Whether this deployment has a worker to talk to. In production the address must be set on purpose,
+ * because the default points at this machine, where no worker runs.
+ */
+export function workerConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  if ((env.WORKER_SECRET ?? '').length < 24) return false;
+  return Boolean(env.WORKER_URL) || env.NODE_ENV !== 'production';
+}
+
 /** Calls the worker with the shared secret. Throws WorkerUnavailable when it cannot be reached. */
 export async function workerFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const { url, secret } = workerEnv();
