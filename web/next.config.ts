@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  transpilePackages: ["@necromancer/shared"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

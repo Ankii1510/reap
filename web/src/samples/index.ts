@@ -56,7 +56,8 @@ const expressApp = sample({
     'package.json': JSON.stringify({ name: 'haunted-express', main: 'src/index.js', scripts: { test: 'node --test test/' }, dependencies: { express: '4.16.0', lodash: '4.17.15', minimist: '1.2.0', 'node-fetch': '2.6.0' } }, null, 2),
     'src/index.js': "const express = require('express');\nconst users = require('./routes/users');\nconst app = express();\napp.use('/users', users);\napp.listen(3000);\n",
     'src/routes/users.js': "const _ = require('lodash');\nconst { fmt } = require('../utils/format');\nconst q = require('../db/queries');\n// TODO: add pagination before the launch\nmodule.exports = (req, res) => res.send(_.map(q.all(), fmt));\n",
-    'src/utils/format.js': "// HACK: dates are strings here because the old client sends them that way\nexports.fmt = (u) => ({ ...u, name: String(u.name).trim() });\n",
+    'src/utils/format.js':
+      "// HACK: dates are strings here because the old client sends them that way\nconst util = require('util');\nconst fs = require('fs');\nexports.fmt = (u) => ({ ...u, name: util.isString(u.name) ? u.name.trim() : '' });\nexports.readable = (p) => {\n  try {\n    fs.accessSync(p, fs.R_OK);\n    return true;\n  } catch {\n    return false;\n  }\n};\n",
     'src/db/queries.js': `// FIXME: split this file per table\nexports.all = () => [];\n${filler('query', 460)}`,
     'src/utils/legacyAuth.js': "exports.check = (token) => token === 'secret';\n",
     'src/helpers/oldLogger.js': "const { check } = require('../utils/legacyAuth');\nexports.log = (m) => check(m) && console.log(m);\n",

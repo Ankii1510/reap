@@ -5,8 +5,10 @@ import { analyze, fetchSnapshot, KIND_LABEL, KIND_ORDER, parseRepoUrl, ScanError
 import { SAMPLES } from '@/src/samples';
 import { FindingPanel } from './FindingPanel';
 import { GraveyardMap } from './GraveyardMap';
+import { RevivePanel } from './RevivePanel';
 
-type State = { phase: 'idle' } | { phase: 'scanning'; progress: Progress } | { phase: 'done'; result: ScanResult } | { phase: 'error'; message: string };
+type Scan = { result: ScanResult; sources: ReadonlyMap<string, string> };
+type State = { phase: 'idle' } | { phase: 'scanning'; progress: Progress } | { phase: 'done'; scan: Scan } | { phase: 'error'; message: string };
 
 function describe(p: Progress): string {
   return p.total ? `${p.step} (${p.done ?? 0} of ${p.total})` : p.step;
@@ -37,17 +39,17 @@ export function ReapApp() {
     if (state.phase === 'done') resultsRef.current?.focus();
   }, [state.phase]);
 
-  async function run(job: (signal: AbortSignal, onProgress: (p: Progress) => void) => Promise<ScanResult>): Promise<void> {
+  async function run(job: (signal: AbortSignal, onProgress: (p: Progress) => void) => Promise<Scan>): Promise<void> {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
     setSelected(null);
     setState({ phase: 'scanning', progress: { step: 'Starting' } });
     try {
-      const result = await job(controller.signal, (progress) => {
+      const scan = await job(controller.signal, (progress) => {
         if (!controller.signal.aborted) setState({ phase: 'scanning', progress });
       });
-      if (!controller.signal.aborted) setState({ phase: 'done', result });
+      if (!controller.signal.aborted) setState({ phase: 'done', scan });
     } catch (e) {
       if (controller.signal.aborted) return;
       setState({ phase: 'error', message: e instanceof ScanError ? e.message : 'The scan failed. Please try again.' });
@@ -63,14 +65,19 @@ export function ReapApp() {
     }
     void run(async (signal, onProgress) => {
       const snapshot = await fetchSnapshot(ref, { fetch: (i, init) => fetch(i, init), token: token.trim() || undefined, signal, onProgress });
-      return analyze(snapshot, { fetch: (i, init) => fetch(i, init), signal, onProgress, maxDateLookups: token.trim() ? 60 : 15 });
+      const result = await analyze(snapshot, { fetch: (i, init) => fetch(i, init), signal, onProgress, maxDateLookups: token.trim() ? 60 : 15 });
+      return { result, sources: snapshot.sources };
     });
   }
 
   function scanSample(id: string): void {
     const sample = SAMPLES.find((s) => s.id === id);
     if (!sample) return;
-    void run((signal, onProgress) => analyze(sample.snapshot(), { fetch: (i, init) => fetch(i, init), signal, onProgress }));
+    void run(async (signal, onProgress) => {
+      const snapshot = sample.snapshot();
+      const result = await analyze(snapshot, { fetch: (i, init) => fetch(i, init), signal, onProgress });
+      return { result, sources: snapshot.sources };
+    });
   }
 
   const busy = state.phase === 'scanning';
@@ -135,12 +142,12 @@ export function ReapApp() {
         </p>
       ) : null}
 
-      {state.phase === 'done' ? <Results result={state.result} selected={selected} onSelect={setSelected} headingRef={resultsRef} /> : null}
+      {state.phase === 'done' ? <Results result={state.scan.result} sources={state.scan.sources} selected={selected} onSelect={setSelected} headingRef={resultsRef} /> : null}
     </div>
   );
 }
 
-function Results({ result, selected, onSelect, headingRef }: { result: ScanResult; selected: Finding | null; onSelect: (f: Finding | null) => void; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+function Results({ result, sources, selected, onSelect, headingRef }: { result: ScanResult; sources: ReadonlyMap<string, string>; selected: Finding | null; onSelect: (f: Finding | null) => void; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const counts = KIND_ORDER.map((k) => ({ kind: k, n: result.findings.filter((f) => f.kind === k).length }));
   return (
     <section aria-labelledby="results-title" className="space-y-5">
@@ -173,6 +180,7 @@ function Results({ result, selected, onSelect, headingRef }: { result: ScanResul
           {selected ? <FindingPanel finding={selected} onClose={() => onSelect(null)} /> : <p className="rounded-2xl border-2 border-dashed border-edge p-5 text-sm text-muted">Pick a creature on the map to see where it is, why it was flagged and a command to deal with it.</p>}
         </div>
       </div>
+      <RevivePanel sources={sources} />
       <p className="text-sm text-muted">Unused-file results are estimates. Files loaded by a computed name, by a tool the scanner does not know, or by other repositories can look unused when they are not.</p>
     </section>
   );

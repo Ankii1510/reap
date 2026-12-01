@@ -5746,7 +5746,7 @@ function parse3(input, options) {
   return Parser.parse(input, options);
 }
 
-// worker/src/codemod/transform.ts
+// shared/src/codemod.ts
 var isNode = (v) => v !== null && typeof v === "object" && typeof v.type === "string";
 var TYPES = "require('util').types";
 var IS_RULES = {

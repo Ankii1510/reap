@@ -3,6 +3,7 @@ import { commentCommand, oversizedFileCommand, removeFileCommand, vulnerableDepe
 import { readDependencies } from './deps';
 import { buildImportGraph, findEntryPoints, findUnreachable, isSourcePath } from './graph';
 import { findVulnerable, type FetchLike } from './osv';
+import { isTestFile } from './revive';
 import { basename, parseTsconfig } from './resolve';
 import { KIND_ORDER, type Finding, type Progress, type ScanResult } from './types';
 
@@ -61,7 +62,9 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
   }
 
   // Oversized files.
+  // Test files are left out. Long test files are common and not a sign of neglect.
   for (const [path, text] of sources) {
+    if (isTestFile(path)) continue;
     const lines = countLines(text);
     if (lines > MAX_LINES) {
       findings.push(
