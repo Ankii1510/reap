@@ -359,3 +359,42 @@ describe('whole scan of the sample repositories', () => {
     expect(md.match(/- \[ \]/g)?.length).toBe(r.findings.length);
   });
 });
+
+describe('repositories with several packages', () => {
+  const files = new Map([
+    ['package.json', '{"workspaces":["web","worker","shared"]}'],
+    ['web/package.json', '{"name":"web"}'],
+    ['web/tsconfig.json', '{"compilerOptions":{"paths":{"@/*":["./*"]}}}'],
+    ['web/app/page.tsx', "import { Card } from '@/components/Card';\nexport default Card;\n"],
+    ['web/components/Card.tsx', "import { util } from '@/src/util';\nexport const Card = util;\n"],
+    ['web/src/util/index.ts', 'export const util = 1;\n'],
+    ['web/components/Dead.tsx', 'export const Dead = 1;\n'],
+    ['worker/package.json', '{"name":"worker","scripts":{"start":"tsx watch src/server.ts"}}'],
+    ['worker/src/server.ts', "import './routes';\n"],
+    ['worker/src/routes.ts', 'export {};\n'],
+    ['worker/src/orphan.ts', 'export {};\n'],
+    ['shared/package.json', '{"name":"shared","main":"src/index.ts","exports":{".":"./src/index.ts","./extra":"./src/extra.ts"}}'],
+    ['shared/src/index.ts', 'export {};\n'],
+    ['shared/src/extra.ts', 'export {};\n'],
+  ]);
+  const snapshot = () => ({
+    name: 'mono',
+    paths: [...files.keys()],
+    sources: new Map([...files].filter(([p]) => /\.tsx?$/.test(p))),
+    packageJson: files.get('package.json'),
+    packageJsons: new Map([['web', files.get('web/package.json')!], ['worker', files.get('worker/package.json')!], ['shared', files.get('shared/package.json')!]]),
+    tsconfigs: new Map([['web', files.get('web/tsconfig.json')!]]),
+    skippedFiles: 0,
+    lastChanged: () => Promise.resolve(null),
+  });
+
+  it('judges conventions, scripts and path aliases per package', async () => {
+    const r = await analyze(snapshot(), { fetch: noNetwork });
+    expect(r.findings.filter((f) => f.kind === 'unused-file').map((f) => f.path)).toEqual(['web/components/Dead.tsx', 'worker/src/orphan.ts']);
+  });
+
+  it('flags every file when the packages are not known (the old behavior), which is what the fix prevents', async () => {
+    const r = await analyze({ ...snapshot(), packageJsons: undefined, tsconfigs: undefined }, { fetch: noNetwork });
+    expect(r.findings.filter((f) => f.kind === 'unused-file').length).toBeGreaterThan(2);
+  });
+});

@@ -1,0 +1,9 @@
+# Tasks: Reap for Kiro
+
+- [x] 1. `reap/` workspace and `local.ts` (folder to snapshot, git-aware, no code execution), with tests on a temp folder with and without git. _Req: R1_
+- [x] 2. `run.ts`: `scan`, `revive`, `applyRevive`, `checklist`. Path-escape guard with property-based tests on hostile names. _Req: R2, R3_
+- [x] 3. `cli.ts` with exit codes and `--check`, `--apply`, `--offline`, `--json`. Tests that run the real CLI. _Req: R3_
+- [x] 4. Bundle the CLI into `.kiro/skills/reap/scripts/reap.mjs`, write `SKILL.md`, add a staleness test. _Req: R4_
+- [x] 5. `mcp.ts` with three tools. Test over a real stdio connection with the SDK client. _Req: R5_
+- [x] 6. `.kiro/settings/mcp.json` and three hooks in `.kiro/hooks`. _Req: R5.4, R6_
+- [ ] 7. README section and Kiro usage write-up. _Req: all_

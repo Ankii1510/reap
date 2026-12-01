@@ -24,6 +24,7 @@ export const LIMITS = {
   maxFileBytes: 300_000,
   maxLockfileBytes: 3_000_000,
   concurrency: 8,
+  maxNestedConfigs: 25,
 } as const;
 
 const SEGMENT = /^[A-Za-z0-9_.-]+$/;
@@ -149,6 +150,20 @@ export async function fetchSnapshot(ref: RepoRef, opts: GitHubOptions): Promise<
     rootFile('tsconfig.json', LIMITS.maxFileBytes),
   ]);
 
+  // Packages inside the repository (a monorepo) have their own package.json and tsconfig.json.
+  const nested = (name: string): string[] =>
+    paths
+      .filter((p) => p.endsWith(`/${name}`) && !/(^|\/)(node_modules|dist|build|\.next)\//.test(p))
+      .sort((a, b) => a.split('/').length - b.split('/').length)
+      .slice(0, LIMITS.maxNestedConfigs);
+  const readNested = async (name: string): Promise<Map<string, string>> => {
+    const out = new Map<string, string>();
+    const texts = await mapPool(nested(name), LIMITS.concurrency, async (p) => [p, await rootFile(p, LIMITS.maxFileBytes)] as const);
+    for (const [p, text] of texts) if (text !== null) out.set(p.slice(0, -(name.length + 1)), text);
+    return out;
+  };
+  const [packageJsons, tsconfigs] = await Promise.all([readNested('package.json'), readNested('tsconfig.json')]);
+
   return {
     name: meta.full_name ?? `${ref.owner}/${ref.repo}`,
     paths,
@@ -156,6 +171,8 @@ export async function fetchSnapshot(ref: RepoRef, opts: GitHubOptions): Promise<
     packageJson: packageJson ?? undefined,
     lockfile: lockfile ?? undefined,
     tsconfig: tsconfig ?? undefined,
+    packageJsons,
+    tsconfigs,
     skippedFiles: skipped,
     async lastChanged(path: string): Promise<Date | null> {
       const res = await api(`/repos/${ref.owner}/${ref.repo}/commits?path=${encodeURIComponent(path)}&per_page=1&sha=${encodeURIComponent(branch)}`);

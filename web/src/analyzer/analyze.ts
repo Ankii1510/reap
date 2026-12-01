@@ -1,10 +1,10 @@
 import { ageInDays, countLines, findMarkers, isOld, MAX_LINES, OLD_DAYS } from './clutter';
 import { commentCommand, oversizedFileCommand, removeFileCommand, vulnerableDependencyCommand, type Command } from './commands';
 import { readDependencies } from './deps';
-import { buildImportGraph, findEntryPoints, findUnreachable, isSourcePath } from './graph';
+import { buildImportGraph, findEntryPointsMulti, findUnreachable, isSourcePath, nearestDir } from './graph';
 import { findVulnerable, type FetchLike } from './osv';
 import { isTestFile } from './revive';
-import { basename, parseTsconfig } from './resolve';
+import { basename, parseTsconfig, type ResolveContext } from './resolve';
 import { KIND_ORDER, type Finding, type Progress, type ScanResult } from './types';
 
 /** Everything the analyzer needs to know about a repository. It does not care whether it came from GitHub or from a sample. */
@@ -14,9 +14,15 @@ export interface RepoSnapshot {
   paths: readonly string[];
   /** Text of the JavaScript and TypeScript files that were read. */
   sources: ReadonlyMap<string, string>;
+  /** The root package.json. */
   packageJson?: string;
   lockfile?: string;
+  /** The root tsconfig.json. */
   tsconfig?: string;
+  /** package.json files of packages inside the repository (monorepo), by their folder. */
+  packageJsons?: ReadonlyMap<string, string>;
+  /** tsconfig.json files by folder, for resolving path aliases per package. */
+  tsconfigs?: ReadonlyMap<string, string>;
   /** Number of source files that were left unread because of size or count limits. */
   skippedFiles: number;
   /** When a file last changed, or null when unknown. May be called for only some files. */
@@ -49,9 +55,19 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
 
   // Unused files: nothing that starts a program, a test or a build can reach them through imports.
   progress({ step: 'Following imports' });
-  const { aliases, baseUrl } = parseTsconfig(snap.tsconfig);
-  const graph = buildImportGraph(sources, { files: new Set(snap.paths), aliases, baseUrl });
-  const entries = findEntryPoints([...sources.keys()], snap.packageJson);
+  const allPaths = new Set(snap.paths);
+  const tsconfigTexts = new Map(snap.tsconfigs ?? []);
+  if (snap.tsconfig !== undefined && !tsconfigTexts.has('')) tsconfigTexts.set('', snap.tsconfig);
+  const contexts = new Map<string, ResolveContext>();
+  for (const [dir, text] of tsconfigTexts) {
+    const { aliases, baseUrl } = parseTsconfig(text, dir);
+    contexts.set(dir, { files: allPaths, aliases, baseUrl });
+  }
+  const bare: ResolveContext = { files: allPaths, aliases: [], baseUrl: null };
+  const graph = buildImportGraph(sources, (path) => contexts.get(nearestDir(path, [...contexts.keys()])) ?? bare);
+  const packageJsons = new Map(snap.packageJsons ?? []);
+  if (snap.packageJson !== undefined && !packageJsons.has('')) packageJsons.set('', snap.packageJson);
+  const entries = findEntryPointsMulti([...sources.keys()], packageJsons, [...packageJsons.keys()]);
   for (const path of findUnreachable(graph, entries)) {
     findings.push(
       toFinding(

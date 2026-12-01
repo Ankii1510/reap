@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "reap": {
+      "command": "npx",
+      "args": ["--no-install", "tsx", "reap/src/mcp.ts"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["reap_scan", "reap_checklist"]
+    }
+  }
+}

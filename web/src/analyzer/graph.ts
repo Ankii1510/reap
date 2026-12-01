@@ -12,12 +12,13 @@ export function isSourcePath(path: string): boolean {
 }
 
 /** Directed edges from each source file to the repository files it imports. Only files in `sources` become nodes. */
-export function buildImportGraph(sources: ReadonlyMap<string, string>, ctx: ResolveContext): ImportGraph {
+export function buildImportGraph(sources: ReadonlyMap<string, string>, ctx: ResolveContext | ((path: string) => ResolveContext)): ImportGraph {
   const graph: ImportGraph = new Map();
   for (const [path, text] of sources) {
     const edges = new Set<string>();
+    const forFile = typeof ctx === 'function' ? ctx(path) : ctx;
     for (const spec of extractSpecifiers(text)) {
-      const target = resolveImport(path, spec, ctx);
+      const target = resolveImport(path, spec, forFile);
       if (target !== null && target !== path) edges.add(target);
     }
     graph.set(path, edges);
@@ -71,7 +72,7 @@ export function isConventionalEntry(path: string): boolean {
 }
 
 /** Paths named by package.json fields and scripts. Values that point at build output are mapped back to `src/` when possible. */
-export function packageJsonEntries(pkgText: string | undefined, files: ReadonlySet<string>): string[] {
+export function packageJsonEntries(pkgText: string | undefined, files: ReadonlySet<string>, dir = ''): string[] {
   if (!pkgText) return [];
   let pkg: Record<string, unknown>;
   try {
@@ -95,9 +96,9 @@ export function packageJsonEntries(pkgText: string | undefined, files: ReadonlyS
   }
   const out = new Set<string>();
   for (const value of raw) {
-    const path = joinPath('', value);
-    if (path === null) continue;
-    const candidates = [path, path.replace(/^(dist|build|lib|out)\//, 'src/')];
+    const rel = joinPath('', value);
+    if (rel === null) continue;
+    const candidates = [rel, rel.replace(/^(dist|build|lib|out)\//, 'src/')].map((r) => (dir === '' ? r : joinPath(dir, r))).filter((r): r is string => r !== null);
     for (const c of candidates) {
       const stem = c.replace(/\.[cm]?[jt]sx?$/, '');
       for (const ext of SOURCE_EXTENSIONS) if (files.has(stem + ext)) out.add(stem + ext);
@@ -107,10 +108,34 @@ export function packageJsonEntries(pkgText: string | undefined, files: ReadonlyS
   return [...out];
 }
 
-/** All starting points of a repository: conventional files plus those named in package.json. */
-export function findEntryPoints(sourcePaths: readonly string[], pkgText: string | undefined): Set<string> {
+/** The directory in `dirs` that is the closest parent of `path`. `''` stands for the repository root. */
+export function nearestDir(path: string, dirs: readonly string[]): string {
+  let best = '';
+  for (const d of dirs) if (d.length > best.length && path.startsWith(`${d}/`)) best = d;
+  return best;
+}
+
+/**
+ * All starting points of a repository that holds one or more packages. Conventional files are judged relative to
+ * the package they belong to, so `web/app/page.tsx` counts like `app/page.tsx` in a repository with one package.
+ */
+export function findEntryPointsMulti(sourcePaths: readonly string[], packageJsons: ReadonlyMap<string, string>, packageDirs: readonly string[]): Set<string> {
   const all = new Set(sourcePaths);
-  const entries = new Set<string>(sourcePaths.filter(isConventionalEntry));
-  for (const p of packageJsonEntries(pkgText, all)) entries.add(p);
+  const dirs = [...new Set(['', ...packageDirs])];
+  const entries = new Set<string>();
+  for (const p of sourcePaths) {
+    if (isConventionalEntry(p)) {
+      entries.add(p);
+      continue;
+    }
+    const d = nearestDir(p, dirs);
+    if (d !== '' && isConventionalEntry(p.slice(d.length + 1))) entries.add(p);
+  }
+  for (const [dir, text] of packageJsons) for (const e of packageJsonEntries(text, all, dir)) entries.add(e);
   return entries;
+}
+
+/** Starting points of a repository with one package. */
+export function findEntryPoints(sourcePaths: readonly string[], pkgText: string | undefined): Set<string> {
+  return findEntryPointsMulti(sourcePaths, new Map(pkgText === undefined ? [] : [['', pkgText]]), ['']);
 }
