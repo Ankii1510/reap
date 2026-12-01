@@ -3,22 +3,22 @@
  * both in step and checks the WCAG contrast of every text and control pair.
  */
 export const PALETTE = {
-  bg: '#0c0a12',
-  surface: '#15121f',
-  surface2: '#1e1a2e',
+  bg: '#0d0714',
+  surface: '#170d22',
+  surface2: '#231436',
   /** Decorative lines. */
-  edge: '#3a3452',
+  edge: '#4b2f6b',
   /** Borders of inputs and buttons, which need 3:1 against their background. */
-  edgeStrong: '#8b83a8',
-  text: '#efeaf8',
-  muted: '#b9b2d0',
-  ember: '#ff9a52',
-  alive: '#6ee7a8',
-  danger: '#ff8499',
-  warn: '#ffd166',
-  violet: '#c1adff',
+  edgeStrong: '#a58bc9',
+  text: '#f6eefc',
+  muted: '#cbb8e0',
+  ember: '#ff8a2b',
+  alive: '#8cf25c',
+  danger: '#ff7a85',
+  warn: '#ffd447',
+  violet: '#cfb0ff',
   /** Dark text for use on `ember` and `alive` buttons. */
-  ink: '#140d06',
+  ink: '#140a05',
 } as const;
 
 export type PaletteKey = keyof typeof PALETTE;

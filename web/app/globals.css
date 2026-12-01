@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0c0a12;
-  --color-surface: #15121f;
-  --color-surface2: #1e1a2e;
-  --color-edge: #3a3452;
-  --color-edge-strong: #8b83a8;
-  --color-text: #efeaf8;
-  --color-muted: #b9b2d0;
-  --color-ember: #ff9a52;
-  --color-alive: #6ee7a8;
-  --color-danger: #ff8499;
-  --color-warn: #ffd166;
-  --color-violet: #c1adff;
-  --color-ink: #140d06;
+  --color-bg: #0d0714;
+  --color-surface: #170d22;
+  --color-surface2: #231436;
+  --color-edge: #4b2f6b;
+  --color-edge-strong: #a58bc9;
+  --color-text: #f6eefc;
+  --color-muted: #cbb8e0;
+  --color-ember: #ff8a2b;
+  --color-alive: #8cf25c;
+  --color-danger: #ff7a85;
+  --color-warn: #ffd447;
+  --color-violet: #cfb0ff;
+  --color-ink: #140a05;
 
   --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -24,18 +24,20 @@
   color-scheme: dark;
 }
 
+/* The page background lives on <html>, so the fixed layer of moon, bats and ghosts can sit behind the content. */
 html {
-  background: var(--color-bg);
+  background:
+    radial-gradient(70rem 36rem at 80% -8%, rgb(207 176 255 / 0.14), transparent 70%),
+    radial-gradient(50rem 28rem at 8% 108%, rgb(255 138 43 / 0.1), transparent 70%),
+    linear-gradient(180deg, #120a1c 0%, var(--color-bg) 55%);
+  background-color: var(--color-bg);
+  background-attachment: fixed;
 }
 
 body {
   min-height: 100vh;
   color: var(--color-text);
   font-family: var(--font-sans);
-  background:
-    radial-gradient(60rem 30rem at 50% -10%, rgb(193 173 255 / 0.12), transparent 70%),
-    radial-gradient(40rem 24rem at 90% 110%, rgb(255 154 82 / 0.08), transparent 70%),
-    var(--color-bg);
 }
 
 :focus-visible {
@@ -49,7 +51,7 @@ body {
   color: var(--color-ink);
 }
 
-/* The rising tombstone and the ember pulse. All motion stops when the visitor asks for less of it. */
+/* Motion. All of it stops when the visitor asks for less of it (see the media query below). */
 @keyframes necro-pulse {
   0%, 100% { opacity: 0.55; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.04); }
@@ -66,11 +68,47 @@ body {
   0% { transform: translateX(-6%); }
   100% { transform: translateX(6%); }
 }
+@keyframes necro-bat-fly {
+  0% { transform: translateX(-12vw) translateY(0); }
+  25% { transform: translateX(22vw) translateY(-14px); }
+  50% { transform: translateX(55vw) translateY(10px); }
+  75% { transform: translateX(84vw) translateY(-10px); }
+  100% { transform: translateX(112vw) translateY(4px); }
+}
+@keyframes necro-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.55); }
+}
+@keyframes necro-ghost-drift {
+  0% { transform: translate(-12px, 0); }
+  100% { transform: translate(14px, -18px); }
+}
+@keyframes necro-flicker {
+  0%, 100% { text-shadow: 0 0 22px rgb(255 138 43 / 0.45), 0 0 2px rgb(255 138 43 / 0.5); }
+  45% { text-shadow: 0 0 30px rgb(255 138 43 / 0.6), 0 0 3px rgb(255 138 43 / 0.6); }
+  55% { text-shadow: 0 0 16px rgb(255 138 43 / 0.32), 0 0 1px rgb(255 138 43 / 0.4); }
+  70% { text-shadow: 0 0 26px rgb(255 138 43 / 0.52), 0 0 2px rgb(255 138 43 / 0.55); }
+}
+@keyframes necro-wisp {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  20% { opacity: 0.85; }
+  100% { transform: translateY(-120px) scale(1.15); opacity: 0; }
+}
+@keyframes necro-glow {
+  0%, 100% { filter: drop-shadow(0 0 10px rgb(255 212 71 / 0.55)); }
+  50% { filter: drop-shadow(0 0 22px rgb(255 212 71 / 0.95)); }
+}
 
 .necro-pulse { animation: necro-pulse 2.4s ease-in-out infinite; }
 .necro-crack { stroke-dasharray: 120; animation: necro-crack 1.6s ease-out forwards; }
 .necro-rise { animation: necro-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .necro-fog { animation: necro-fog 9s ease-in-out infinite alternate; }
+.necro-bat { left: 0; animation: necro-bat-fly 26s linear infinite; }
+.necro-flap { transform-origin: 50% 50%; transform-box: fill-box; animation: necro-flap 0.45s ease-in-out infinite; }
+.necro-ghost { animation: necro-ghost-drift 9s ease-in-out infinite alternate; }
+.necro-flicker { animation: necro-flicker 5s ease-in-out infinite; }
+.necro-wisp { animation: necro-wisp 3.4s ease-out infinite; }
+.necro-glow { animation: necro-glow 2.2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -79,6 +117,7 @@ body {
     scroll-behavior: auto !important;
   }
   .necro-crack { stroke-dasharray: none; }
+  .necro-bat { display: none; }
 }
 
 /* Rendered report (markdown). */

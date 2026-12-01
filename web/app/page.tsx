@@ -1,4 +1,7 @@
+import { CauldronIcon, EyeIcon, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
 import { StartForm } from '@/components/StartForm';
+
+const STEP_ICONS = [SkullIcon, CauldronIcon, EyeIcon, ScrollIcon] as const;
 
 const STEPS = [
   { n: '1', title: 'Autopsy', text: 'The library is cloned and tested in a sandbox with no network. Tests, known vulnerabilities and outdated packages are measured, and a vitality score is computed.' },
@@ -17,8 +20,12 @@ export default function Home() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4">
       <section className="flex flex-col items-center gap-8 py-16 text-center sm:py-24">
-        <p className="text-sm tracking-[0.3em] text-ember">RESURRECTION</p>
-        <h1 className="max-w-3xl font-display text-4xl leading-tight text-text sm:text-6xl">Bring dead libraries back to life.</h1>
+        <p className="flex items-center gap-3 text-sm tracking-[0.3em] text-ember">
+          <Pumpkin className="h-6 w-6" />
+          RESURRECTION
+          <Pumpkin className="h-6 w-6" />
+        </p>
+        <h1 className="necro-flicker max-w-3xl font-display text-4xl leading-tight text-text sm:text-6xl">Bring dead libraries back to life.</h1>
         <p className="max-w-2xl text-lg text-muted">
           Paste a GitHub repository. Necromancer repairs it for modern Node.js, then proves that the public API still behaves the same.
         </p>
@@ -30,13 +37,19 @@ export default function Home() {
           How the ritual works
         </h2>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s) => (
-            <li key={s.n} className="rounded-2xl border border-edge bg-surface p-5">
-              <span aria-hidden className="font-display text-3xl text-ember">{s.n}</span>
+          {STEPS.map((s, i) => {
+            const Icon = STEP_ICONS[i] ?? SkullIcon;
+            return (
+            <li key={s.n} className="rounded-2xl border border-edge bg-surface p-5 transition-colors hover:border-ember">
+              <div className="flex items-center justify-between">
+                <span aria-hidden className="font-display text-3xl text-ember">{s.n}</span>
+                <Icon className="h-9 w-9 text-violet" />
+              </div>
               <h3 className="mt-2 font-display text-lg text-text">{s.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
             </li>
-          ))}
+            );
+          })}
         </ol>
       </section>
 

@@ -1,4 +1,5 @@
 import type { VesselMode } from '@/lib/ritualState';
+import { Pumpkin } from './art';
 
 const MAX_NAME = 16;
 
@@ -26,6 +27,19 @@ export function Vessel({ mode, name }: { mode: VesselMode; name: string }) {
     <div role="img" aria-label={`Gravestone of ${name}. The library ${SUMMARY[mode]}.`} className="relative mx-auto aspect-[4/5] w-full max-w-[17rem]">
       {/* Fog behind the stone */}
       <div aria-hidden className="necro-fog absolute inset-x-0 bottom-2 h-16 rounded-full bg-violet/10 blur-2xl" />
+
+      {/* Wisps of light that rise while the library is being revived */}
+      {reviving && (
+        <div aria-hidden className="absolute inset-x-0 bottom-16 top-0">
+          {[22, 46, 70].map((left, i) => (
+            <span
+              key={left}
+              className="necro-wisp absolute bottom-0 h-3 w-3 rounded-full bg-ember blur-[1px]"
+              style={{ left: `${left}%`, animationDelay: `${i * 1.1}s` }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Gravestone */}
       <svg
@@ -67,10 +81,7 @@ export function Vessel({ mode, name }: { mode: VesselMode; name: string }) {
           alive ? 'necro-rise' : 'pointer-events-none opacity-0'
         }`}
       >
-        <svg viewBox="0 0 48 48" className="necro-pulse h-14 w-14" fill="none">
-          <circle cx="24" cy="24" r="21" stroke="var(--color-alive)" strokeWidth="3" />
-          <path d="M14 25 l7 7 13-15" stroke="var(--color-alive)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Pumpkin lit className="necro-glow h-20 w-20" />
         <p className="font-display text-xl text-text">{shortName(name)}</p>
         <p className="text-sm tracking-wide text-alive">ALIVE AGAIN</p>
       </div>

@@ -35,12 +35,12 @@ Deadline: 4 Dec 2026, 2:00 PM PT (5 Dec, 3:30 AM IST). Today is Day 1 (27 Nov).
 - [x] 18. Landing page, bundled sample, ritual page, SSE client. The sample is a real run of the bundled dead-lib fixture, so it needs no GitHub URL. _Req: R6.4_
 - [x] 19. Tombstone to living-card animation, vitality gauge, ritual log. _Req: R6.1, R6.2_
 - [x] 20. Report view and patch download. Pushing to a fork (R5.3) is left out. _Req: R5.1, R5.2, R5.4_
-- [ ] 21. Apply for free Kiro credits before 1 Dec 12:00 PM PT.
+- [x] 21. Apply for free Kiro credits before 1 Dec 12:00 PM PT. (Done by the owner.)
 
 ## Day 6 (2 Dec): deploy and harden
 - [ ] 22. Deploy worker to VPS, web to Vercel, environment secrets. _Req: R7.3_
 - [ ] 23. Pre-vet 3 sample repos; cache results as fallback.
-- [ ] 24. Accessibility pass (contrast, keyboard). _Req: R6.3_
+- [x] 24. Accessibility pass: palette contrast tests, rendered text measured pixel by pixel, keyboard order, reduced motion. _Req: R6.3_
 
 ## Day 7 (3 Dec): submission
 - [ ] 25. README with Kiro usage write-up (specs, hooks, steering, MCP, PBT).

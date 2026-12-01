@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
+import { Ghost } from './art';
 
 interface Failure {
   error?: string;
@@ -91,8 +92,9 @@ export function StartForm() {
           type="button"
           onClick={() => void start({ sample: 'dead-lib' }, 'sample')}
           disabled={busy !== null}
-          className="rounded-xl border-2 border-edge-strong px-4 py-2 font-semibold text-text hover:border-violet hover:text-violet disabled:cursor-wait disabled:opacity-70"
+          className="inline-flex items-center gap-2 rounded-xl border-2 border-edge-strong px-4 py-2 font-semibold text-text hover:border-violet hover:text-violet disabled:cursor-wait disabled:opacity-70"
         >
+          <Ghost className="h-5 w-4" />
           {busy === 'sample' ? 'Preparing…' : 'Try the sample'}
         </button>
         <span>A real 2014-style library, about 30 seconds.</span>
