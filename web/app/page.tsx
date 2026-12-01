@@ -1,4 +1,5 @@
-import { CauldronIcon, EyeIcon, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
+import Link from 'next/link';
+import { CauldronIcon, EyeIcon, Ghost, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
 import { StartForm } from '@/components/StartForm';
 
 const STEP_ICONS = [SkullIcon, CauldronIcon, EyeIcon, ScrollIcon] as const;
@@ -19,17 +20,38 @@ const PROMISES = [
 export default function Home() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4">
-      <section className="flex flex-col items-center gap-8 py-16 text-center sm:py-24">
+      <section className="flex flex-col items-center gap-6 pt-16 text-center sm:pt-24">
         <p className="flex items-center gap-3 text-sm tracking-[0.3em] text-ember">
           <Pumpkin className="h-6 w-6" />
           RESURRECTION
           <Pumpkin className="h-6 w-6" />
         </p>
-        <h1 className="necro-flicker max-w-3xl font-display text-4xl leading-tight text-text sm:text-6xl">Bring dead libraries back to life.</h1>
-        <p className="max-w-2xl text-lg text-muted">
-          Paste a GitHub repository. Necromancer repairs it for modern Node.js, then proves that the public API still behaves the same.
-        </p>
-        <StartForm />
+        <h1 className="necro-flicker max-w-3xl font-display text-4xl leading-tight text-text sm:text-6xl">Raise the dead. Reap the rest.</h1>
+        <p className="max-w-2xl text-lg text-muted">Two tools for old code. Pick the one you need.</p>
+      </section>
+
+      <section aria-label="Choose a tool" className="grid gap-6 py-10 lg:grid-cols-2">
+        <div className="flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center sm:p-8">
+          <Pumpkin className="mx-auto h-10 w-10" />
+          <h2 className="font-display text-2xl text-text">Necromancer</h2>
+          <p className="text-muted">Paste an abandoned npm library. Necromancer repairs it for modern Node.js, then proves that the public API still behaves the same.</p>
+          <div className="mt-2 flex justify-center">
+            <StartForm />
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center sm:p-8">
+          <Ghost className="mx-auto h-10 w-8" />
+          <h2 className="font-display text-2xl text-text">Reap</h2>
+          <p className="text-muted">
+            Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, and draws them on a graveyard map.
+          </p>
+          <p className="text-sm text-muted">Runs in your browser. No server and no key.</p>
+          <div className="mt-auto flex justify-center pt-2">
+            <Link href="/reap" className="rounded-xl bg-ember px-6 py-3 font-semibold text-ink hover:brightness-110">
+              Open Reap
+            </Link>
+          </div>
+        </div>
       </section>
 
       <section aria-labelledby="how-title" className="py-10">

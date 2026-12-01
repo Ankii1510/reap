@@ -28,7 +28,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
               <Pumpkin className="h-8 w-8" />
               Necromancer
             </Link>
-            <span className="hidden text-sm text-muted sm:inline">Happy Kiroween · Resurrection</span>
+            <div className="flex items-center gap-5 text-sm">
+              <Link href="/reap" className="font-semibold text-text hover:text-violet">
+                Reap
+              </Link>
+              <span className="hidden text-muted sm:inline">Happy Kiroween · Resurrection</span>
+            </div>
           </nav>
         </header>
         <main id="main" className="flex-1">
