@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Reap: dead-code summary after a spec task",
+      "trigger": "PostTaskExec",
+      "description": "After each spec task finishes, print how many unused files, oversized files and old comments the project has now, so clutter does not grow unnoticed.",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/skills/reap/scripts/reap.mjs scan . --summary --offline",
+        "timeout": 120
+      }
+    }
+  ]
+}

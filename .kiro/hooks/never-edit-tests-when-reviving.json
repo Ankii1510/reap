@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Never edit test files when reviving a library",
+      "trigger": "PreToolUse",
+      "description": "Necromancer's central rule as a guard: a revival must never change the tests that judge it.",
+      "matcher": "fs_write|str_replace|fs_append",
+      "action": {
+        "type": "agent",
+        "prompt": "Before this write: if the task is to revive, repair or modernize a library, and the target path is a test file (test/, tests/, __tests__/, *.test.*, *.spec.*), a fixture or a lockfile, do not write it. A repair that needs a changed test is not a repair. Fix the source file instead, or tell the user what is still failing."
+      }
+    }
+  ]
+}
