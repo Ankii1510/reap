@@ -28,5 +28,5 @@ Verify runs the original and the revived code on the same generated inputs and s
 ## How Kiro helped
 I worked in the Kiro IDE. The Verify engine and the Kiro tools were written spec first. Writing "never write outside the given folder" as a requirement produced the hostile-path tests before the code existed. Steering carried the rules I did not want to break, like "every number in the report comes from a measured command". The contrast rule became a test that fails when a color pair is hard to read, so I could change the Halloween theme freely. Reap is also three skills, an MCP server with three tools, three hooks, and a plugin that installs in Kiro and Claude Code. The full write-up, including what I did not use or check, is in the repo.
 
-Live: https://web-fawn-eta-3k2tnxnnbf.vercel.app
+Live: https://reap-web-live.vercel.app
 Code: https://github.com/Ankii1510/reap
