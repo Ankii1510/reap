@@ -72,10 +72,13 @@ npx skills add Ankii1510/reap --skill reap --agent kiro-cli -y   # only Scan and
 
 It copies the skill into the project (for Kiro, `.kiro/skills/reap`). The script inside needs only Node.js 18 or newer.
 
+Or give any coding agent that can run commands this one line: *"Read https://raw.githubusercontent.com/Ankii1510/reap/main/docs/INSTALL_FOR_AGENTS.md and follow it."*
+
 Nothing here needs a key or Docker. Scan and Revive only read files. Verify runs the library's own tests, so use it on code you would run yourself.
 
 | What | Where |
 | --- | --- |
+| **Desktop apps** (Claude, Codex, ChatGPT desktop) | MCP server as one file, skill ZIPs, copy-paste steps: the web app's `/install` page, and [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md), which an agent can follow from one link |
 | **Plugin** (Kiro power, Claude Code plugin) | `plugins/reap/`. Install steps in [plugins/reap/README.md](plugins/reap/README.md) |
 | Skills | `.kiro/skills/reap` (Scan, Revive), `.kiro/skills/reap-verify` (Verify), `.kiro/skills/modernize-node-apis` (Revive only) |
 | CLI | `node .kiro/skills/reap/scripts/reap.mjs scan . --offline`, `revive . --check`, `revive . --apply`, `checklist .` |

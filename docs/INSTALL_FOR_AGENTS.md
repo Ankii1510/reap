@@ -43,20 +43,25 @@ Read `.kiro/skills/reap/SKILL.md` and follow it. In short:
 - A revive patch is rule-based and was not executed. For proof that behavior is unchanged, use the `reap-verify` skill. It runs the repository's tests and code on this machine without a sandbox, so use it only on code the user would run themselves.
 - Report only numbers and file names that the script printed.
 
-## Optional: MCP server
-For an agent that speaks MCP, one file gives it the tools `reap_scan`, `reap_revive` and `reap_checklist`:
+## Optional: MCP server (for desktop apps and any MCP client)
+One file gives the app the tools `reap_scan`, `reap_revive` and `reap_checklist`. They read folders on this computer. It needs only Node.js 18 or newer.
 
 ```sh
-git clone --depth 1 https://github.com/Ankii1510/reap /tmp/reap-src
+mkdir -p "$HOME/.reap" && curl -fsSL -o "$HOME/.reap/reap-mcp.mjs" https://raw.githubusercontent.com/Ankii1510/reap/main/web/public/downloads/reap-mcp.mjs
 ```
-Then add this to the agent's MCP configuration, with the real path:
-```json
-{ "mcpServers": { "reap": { "command": "node", "args": ["/tmp/reap-src/plugins/reap/bin/reap-mcp.mjs"] } } }
-```
+
+Then register `node` with the argument `<your home folder>/.reap/reap-mcp.mjs` (a full path, not `~`):
+- **Claude desktop app:** Settings, Developer, Edit Config. Add under `mcpServers`: `"reap": { "command": "node", "args": ["/full/path/.reap/reap-mcp.mjs"] }`. Restart the app.
+- **Codex app, ChatGPT desktop app, Codex CLI:** `codex mcp add reap -- node /full/path/.reap/reap-mcp.mjs`, or Settings, MCP servers, Add server, STDIO. They share `~/.codex/config.toml` (`[mcp_servers.reap]` with `command` and `args`).
+- **Cursor and others:** the same `mcpServers` JSON in the app's MCP settings.
+- **ChatGPT in the browser** cannot use it. It only connects to public HTTPS servers.
+
+None of these desktop-app steps was tested by the author. They follow each app's public documentation. If a menu differs, trust the app.
 
 ## Optional: plugins
 - Kiro: Powers panel, Add Custom Power, Import power from GitHub, `https://github.com/Ankii1510/reap`.
 - Claude Code: `/plugin marketplace add Ankii1510/reap`, then `/plugin install reap@reap-marketplace`.
+- Claude desktop app, skills: Customize, Skills, upload `reap-skill.zip` (from the web app's Install page, or `web/public/downloads/` in the repository). In the app chat a skill usually runs in Claude's own environment and cannot see your folders, so use the MCP server for local projects.
 
-## Without a shell
-Open the web app, paste a public GitHub repository, and read the map. It runs in the browser. It does the scan and the revive patch, but it cannot run tests, so it cannot verify.
+## Without a shell or an MCP client
+Open the web app, paste a public GitHub repository, and read the map. It runs in the browser. It does the scan and the revive patch, but it cannot run tests, so it cannot verify. The same steps with copy buttons are on the web app's Install page (`/install`).

@@ -23,7 +23,7 @@ Nothing here needs an API key or Docker. The folder is generated: run `npm run s
 
 **Any other agent that supports Agent Skills.** Run `npx skills add Ankii1510/reap`, or copy the folders in `skills/` into the agent's skills folder (for example `.kiro/skills/`, `.claude/skills/` or `.agents/skills/`).
 
-**Any MCP client.** Add this to its MCP configuration, with the real path:
+**Desktop apps (Claude, Codex, ChatGPT desktop) and any MCP client.** Download `reap-mcp.mjs` (it is `bin/reap-mcp.mjs` here, and a download on the web app's `/install` page), then add this to the app's MCP configuration, with the real path. Codex and the ChatGPT desktop app: `codex mcp add reap -- node /absolute/path/to/reap-mcp.mjs`:
 ```json
 { "mcpServers": { "reap": { "command": "node", "args": ["/absolute/path/to/plugins/reap/bin/reap-mcp.mjs"] } } }
 ```

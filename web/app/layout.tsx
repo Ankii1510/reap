@@ -30,7 +30,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             </Link>
             <div className="flex items-center gap-5 text-sm">
               <Link href="/reap" className="font-semibold text-text hover:text-violet">
-                Reap
+                Scan
+              </Link>
+              <Link href="/install" className="font-semibold text-text hover:text-violet">
+                Install
               </Link>
               <span className="hidden text-muted sm:inline">Happy Kiroween · Resurrection</span>
             </div>

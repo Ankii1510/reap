@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated files that people download (a bundled MCP server).
+    "public/downloads/**",
   ]),
 ]);
 
