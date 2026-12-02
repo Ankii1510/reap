@@ -64,7 +64,7 @@ describe('revive', () => {
     expect(r.typescriptFiles).toBe(1);
     expect(r.skipped).toEqual([{ path: 'lib/broken.js', reason: 'could not be parsed' }]);
     expect(r.patch).not.toContain('test/a.test.js');
-    expect(summarizeRevive(r)).toBe('fs.F_OK x1, util.isString x1 in 2 files.');
+    expect(summarizeRevive(r)).toBe('fs.F_OK x1, util.isString x1 in 2 files. 1 TypeScript file was not checked.');
   });
 
   it('produces a patch that git applies to the original files', () => {
@@ -87,6 +87,12 @@ describe('revive', () => {
     expect(r.files.map((f) => f.path)).toEqual(['src/utils/format.js']);
     expect(r.files[0]?.after).toContain("typeof u.name === 'string'");
     expect(r.files[0]?.after).toContain('fs.constants.R_OK');
+  });
+
+  it('says how many files were read, and that TypeScript was not checked, when nothing is found', () => {
+    const r = revive(new Map([['a.js', 'x = 1;\n'], ['b.ts', 'const y: number = 2;\n'], ['c.tsx', 'export {};\n']]));
+    expect(summarizeRevive(r)).toBe('No removed Node.js APIs were found in 1 JavaScript file. 2 TypeScript files were not checked.');
+    expect(summarizeRevive(revive(new Map([['a.js', 'x']])))).toBe('No removed Node.js APIs were found in 1 JavaScript file.');
   });
 
   it('is a no-op when it runs on its own output', () => {

@@ -64,11 +64,15 @@ export function revive(sources: ReadonlyMap<string, string>): ReviveResult {
   return result;
 }
 
-/** One line such as `util.isString x3, fs.F_OK x1 in 2 files`. */
+/**
+ * One line such as `util.isString x3, fs.F_OK x1 in 2 files.` or, when nothing was found, how many JavaScript files were
+ * read. TypeScript files are never read by the rules, so the line says how many were left out.
+ */
 export function summarizeRevive(r: ReviveResult): string {
-  if (r.files.length === 0) return 'No removed Node.js APIs were found.';
+  const left = r.typescriptFiles > 0 ? ` ${r.typescriptFiles} TypeScript ${r.typescriptFiles === 1 ? 'file was' : 'files were'} not checked.` : '';
+  if (r.files.length === 0) return `No removed Node.js APIs were found in ${r.scanned} JavaScript ${r.scanned === 1 ? 'file' : 'files'}.${left}`;
   const rules = Object.entries(r.totals)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([k, n]) => `${k} x${n}`);
-  return `${rules.join(', ')} in ${r.files.length} ${r.files.length === 1 ? 'file' : 'files'}.`;
+  return `${rules.join(', ')} in ${r.files.length} ${r.files.length === 1 ? 'file' : 'files'}.${left}`;
 }

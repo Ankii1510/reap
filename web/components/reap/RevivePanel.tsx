@@ -51,10 +51,12 @@ export function RevivePanel({ sources }: { sources: ReadonlyMap<string, string> 
         </div>
       </div>
 
-      <p className="mt-4 text-text">
-        {summarizeRevive(result)} <span className="text-muted">Read {result.scanned} JavaScript files.</span>
-      </p>
-      {result.typescriptFiles > 0 ? <p className="mt-1 text-sm text-muted">{result.typescriptFiles} TypeScript files were not rewritten. The rules only read plain JavaScript.</p> : null}
+      <p className="mt-4 text-text">{summarizeRevive(result)}</p>
+      {result.typescriptFiles > 0 ? (
+        <p className="mt-1 text-sm text-muted">
+          The rules read plain JavaScript only (<code className="font-mono text-text">.js</code>, <code className="font-mono text-text">.cjs</code>, <code className="font-mono text-text">.mjs</code>), so this is not a check of the TypeScript files.
+        </p>
+      ) : null}
       {result.skipped.length > 0 ? (
         <p className="mt-1 text-sm text-muted">
           Left alone: {result.skipped.map((s) => `${s.path} (${s.reason})`).join(', ')}.
