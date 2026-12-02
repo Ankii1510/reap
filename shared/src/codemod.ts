@@ -98,6 +98,8 @@ const MODULE_TARGET: Record<string, Target> = { util: 'util', 'node:util': 'util
 
 /** The name that `import { types as utilTypes }` gets when a file has no other way to reach `util.types`. */
 const TYPES_IMPORT_NAME = 'utilTypes';
+/** The same for `import { constants as fsConstants } from 'fs'`, which replaces a bare `F_OK`. */
+const FS_CONSTANTS_IMPORT_NAME = 'fsConstants';
 
 /** Operand types that can sit after `typeof`, before `===`, and so on without extra parentheses. */
 const TIGHT = new Set([
@@ -234,6 +236,8 @@ function findEdits(src: string, ast: N, ts: boolean): Edit[] {
     else decls.set(name, [d]);
   };
   const assigns = new Map<string, (Target | 'other')[]>();
+  /** Names written in a destructuring pattern are declarations, never uses. */
+  const patternValues = new Set<N>();
   const localFns = new Map<string, LocalFn>();
   const moduleOf = (lit: unknown): { target: Target; spec: string } | null => (isStr(lit) && MODULE_TARGET[lit.value] ? { target: MODULE_TARGET[lit.value] as Target, spec: lit.value } : null);
   const requireSpec = (n: unknown): string => {
@@ -283,6 +287,9 @@ function findEdits(src: string, ast: N, ts: boolean): Edit[] {
       }
       case 'ClassDeclaration': case 'ClassExpression':
         if (isNode(n.id)) addDecl(n.id.name as string, { kind: 'other' });
+        break;
+      case 'ObjectPattern':
+        for (const prop of n.properties as N[]) if (isPropertyNode(prop) && isNode(prop.value)) patternValues.add(prop.value);
         break;
       case 'CatchClause':
         for (const name of patternNames(n.param)) addDecl(name, { kind: 'other' });
@@ -376,7 +383,9 @@ function findEdits(src: string, ast: N, ts: boolean): Edit[] {
 
   const typesNameTaken = visits.some((v) => v.node.type === 'Identifier' && v.node.name === TYPES_IMPORT_NAME);
   const imports = (ast.body as N[]).filter((s) => s.type === 'ImportDeclaration');
-  let typesImportSpec: string | null = null;
+  const fsNameTaken = visits.some((v) => v.node.type === 'Identifier' && v.node.name === FS_CONSTANTS_IMPORT_NAME);
+  /** Imports that the edits need, by the local name they give. */
+  const added = new Map<string, { imported: string; spec: string }>();
 
   const edits: Edit[] = [];
 
@@ -395,8 +404,33 @@ function findEdits(src: string, ast: N, ts: boolean): Edit[] {
     if (!l) return null;
     if (l.origin === 'require') return `require(${JSON.stringify(l.spec).replace(/^"|"$/g, "'")}).types`;
     if (typesNameTaken || imports.length === 0) return null;
-    typesImportSpec = l.spec === 'sys' ? 'util' : l.spec;
+    added.set(TYPES_IMPORT_NAME, { imported: 'types', spec: l.spec === 'sys' ? 'util' : l.spec });
     return TYPES_IMPORT_NAME;
+  };
+
+  /** The expression that names `fs.constants` for a bare name such as `F_OK` that came from `fs`. */
+  const fsConstantsFor = (l: LocalFn): string | null => {
+    if (l.origin === 'require') return `require('${l.spec}').constants`;
+    if (fsNameTaken || imports.length === 0) return null;
+    added.set(FS_CONSTANTS_IMPORT_NAME, { imported: 'constants', spec: l.spec });
+    return FS_CONSTANTS_IMPORT_NAME;
+  };
+
+  /** True when a bare name in this position is a plain use of its value, so that replacing it by an expression is safe. */
+  const isValueUse = (parent: N | null, key: string | null): boolean => {
+    if (!parent) return false;
+    switch (parent.type) {
+      case 'CallExpression': case 'NewExpression': return key === 'arguments';
+      case 'ArrayExpression': return key === 'elements';
+      case 'VariableDeclarator': return key === 'init';
+      case 'AssignmentExpression': return key === 'right';
+      case 'ReturnStatement': return key === 'argument';
+      case 'ArrowFunctionExpression': return key === 'body';
+      case 'ConditionalExpression': return key === 'consequent' || key === 'alternate';
+      case 'LogicalExpression': return true;
+      case 'Property': case 'ObjectProperty': return key === 'value' && parent.shorthand !== true;
+      default: return false;
+    }
   };
 
   const bindingOf = (callee: N): string | undefined => {
@@ -420,6 +454,19 @@ function findEdits(src: string, ast: N, ts: boolean): Edit[] {
 
   for (const v of visits) {
     const n = v.node;
+
+    // A bare name from `import { isString } from 'util'` or `import { F_OK } from 'fs'` that is used as a value.
+    if (n.type === 'Identifier' && !patternValues.has(n) && isValueUse(v.parent, v.key)) {
+      const name = n.name as string;
+      const l = localTarget(name);
+      if (l && l.target === 'util' && IS_RULES[l.prop] && !patched.has(name)) {
+        const types = l.prop === 'isRegExp' || l.prop === 'isDate' ? typesFor(n) : '';
+        if (types !== null) edits.push({ start: n.start, end: n.end, text: bareFunction(l.prop, IS_RULES[l.prop] as IsRule, types, ts), rule: `util.${l.prop}`, binding: name });
+      } else if (l && l.target === 'fs' && FS_CONSTANTS.has(l.prop) && !patched.has(name)) {
+        const base = fsConstantsFor(l);
+        if (base !== null) edits.push({ start: n.start, end: n.end, text: `${base}.${l.prop}`, rule: `fs.${l.prop}`, binding: name });
+      }
+    }
 
     if (n.type === 'CallExpression') {
       const callee = n.callee as N;
@@ -464,9 +511,10 @@ function findEdits(src: string, ast: N, ts: boolean): Edit[] {
     }
   }
 
-  if (typesImportSpec !== null && edits.length > 0) {
+  if (added.size > 0 && edits.length > 0) {
     const last = imports[imports.length - 1] as N;
-    edits.push({ start: last.end, end: last.end, text: `\nimport { types as ${TYPES_IMPORT_NAME} } from '${typesImportSpec}';`, rule: 'import' });
+    const lines = [...added].map(([local, { imported, spec }]) => `\nimport { ${imported} as ${local} } from '${spec}';`).join('');
+    edits.push({ start: last.end, end: last.end, text: lines, rule: 'import' });
   }
   return edits;
 }
@@ -535,39 +583,68 @@ function parseSource(src: string, dialect: Dialect): N | null {
 }
 
 /**
- * Removes `import util from 'util'`-style lines that this rewrite left without any use. Only a whole import of
- * `util`, `fs` or `sys` is removed, only when every name in it was one we stopped using, and only when the name
- * appears nowhere else in the file. A partly used import stays as it is.
+ * Removes imports of `util`, `fs` or `sys` that this rewrite left without any use. A whole import line goes only when
+ * every name in it was one we stopped using. In a mixed line such as `import { isString, inspect } from 'util'`, only
+ * the unused names that we touched go, because a name that the module no longer exports makes the import fail in
+ * newer Node versions. A name that appears anywhere else in the file keeps its import.
  */
 function pruneImports(code: string, dialect: Dialect, touched: ReadonlySet<string>): string {
   if (touched.size === 0) return code;
   const ast = parseSource(code, dialect);
   if (!ast) return code;
-  const candidates: { start: number; end: number; names: string[] }[] = [];
+  interface Candidate { start: number; end: number; node: N; names: string[] }
+  const candidates: Candidate[] = [];
   for (const s of ast.body as N[]) {
     if (s.type === 'ImportDeclaration' && isStr(s.source) && MODULE_TARGET[s.source.value] && s.importKind !== 'type' && s.importKind !== 'typeof') {
       const names = (s.specifiers as N[]).map((sp) => (sp.local as N).name as string);
-      if (names.length > 0 && names.every((x) => touched.has(x))) candidates.push({ start: s.start, end: s.end, names });
+      if (names.length > 0 && names.some((x) => touched.has(x))) candidates.push({ start: s.start, end: s.end, node: s, names });
     } else if (s.type === 'TSImportEqualsDeclaration' && s.importKind !== 'type') {
       const ref = s.moduleReference as N | undefined;
       const name = (s.id as N).name as string;
-      if (ref?.type === 'TSExternalModuleReference' && isStr(ref.expression) && MODULE_TARGET[ref.expression.value] && touched.has(name)) candidates.push({ start: s.start, end: s.end, names: [name] });
+      if (ref?.type === 'TSExternalModuleReference' && isStr(ref.expression) && MODULE_TARGET[ref.expression.value] && touched.has(name)) candidates.push({ start: s.start, end: s.end, node: s, names: [name] });
     }
   }
   if (candidates.length === 0) return code;
-  const used = new Map<string, number>();
-  for (const { node } of walk(ast)) {
+  const used = new Set<string>();
+  for (const { node, parent, key } of walk(ast)) {
     if ((node.type !== 'Identifier' && node.type !== 'JSXIdentifier') || typeof node.name !== 'string') continue;
     if (candidates.some((c) => node.start >= c.start && node.end <= c.end)) continue;
-    used.set(node.name, (used.get(node.name) ?? 0) + 1);
+    // `a.F_OK` and `{ F_OK: 1 }` use the word, not the variable.
+    if (parent && parent.type === 'MemberExpression' && key === 'property' && parent.computed !== true) continue;
+    if (parent && (parent.type === 'Property' || parent.type === 'ObjectProperty') && key === 'key' && parent.computed !== true && parent.shorthand !== true) continue;
+    used.add(node.name);
+  }
+  const cuts: { start: number; end: number; text: string }[] = [];
+  for (const c of candidates) {
+    const specs = c.node.type === 'ImportDeclaration' ? (c.node.specifiers as N[]) : [];
+    const dead = (sp: N): boolean => touched.has((sp.local as N).name as string) && !used.has((sp.local as N).name as string);
+    if (c.names.every((nm) => touched.has(nm) && !used.has(nm))) {
+      let end = c.end;
+      if (code[end] === '\r') end++;
+      if (code[end] === '\n') end++;
+      cuts.push({ start: c.start, end, text: '' });
+      continue;
+    }
+    // A partly used line: drop only the dead named specifiers.
+    const named = specs.filter((sp) => sp.type === 'ImportSpecifier');
+    const keep = named.filter((sp) => !dead(sp));
+    if (named.length === 0 || keep.length === named.length) continue;
+    const first = named[0] as N;
+    const last = named[named.length - 1] as N;
+    if (keep.length > 0) {
+      const multiline = code.slice(first.start, last.end).includes('\n');
+      cuts.push({ start: first.start, end: last.end, text: keep.map((sp) => code.slice(sp.start, sp.end)).join(multiline ? ',\n  ' : ', ') });
+    } else {
+      // Only a default or namespace import stays: remove `, { ... }`.
+      const before = specs.filter((sp) => sp.type !== 'ImportSpecifier');
+      if (before.length === 0) continue;
+      const close = code.indexOf('}', last.end);
+      if (close < 0) continue;
+      cuts.push({ start: (before[before.length - 1] as N).end, end: close + 1, text: '' });
+    }
   }
   let out = code;
-  for (const c of candidates.filter((x) => x.names.every((nm) => !used.has(nm))).sort((a, b) => b.start - a.start)) {
-    let end = c.end;
-    if (out[end] === '\r') end++;
-    if (out[end] === '\n') end++;
-    out = out.slice(0, c.start) + out.slice(end);
-  }
+  for (const c of cuts.sort((x, y) => y.start - x.start)) out = out.slice(0, c.start) + c.text + out.slice(c.end);
   return out;
 }
 

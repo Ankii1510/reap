@@ -55,3 +55,6 @@ Worker: 203 tests run, 27 more need Docker. Web: 89. Reap: 36 (CLI, MCP server, 
 
 ## Multi-language Scan (added after the first release)
 Scan now reads 24 languages for long files and old comments, and dependency files for npm, PyPI, crates.io, Go, RubyGems, Packagist and Maven. Checked by hand on `psf/requests` and `BurntSushi/ripgrep` with the CLI, and against live OSV.dev answers for old Python, Go, Ruby, PHP and Java packages. Unused-file detection stays JavaScript and TypeScript only.
+
+## Revive: named imports and bare references (added after the first release)
+`import { isString } from 'util'`, `const { F_OK } = require('fs')` and a bare use such as `list.filter(isString)` are now rewritten. A real bug was found on the way: a line like `import { isString, inspect } from 'util'` kept the dead name after the rewrite, and Node 25 stops such a file with "does not provide an export named 'isString'" (checked by hand). Dead names now leave the import line. The rewritten files are run on the Node 25 of the development machine, and compared with Node 22 and 24 in Docker.

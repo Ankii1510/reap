@@ -45,11 +45,12 @@ describe('TypeScript: imports', () => {
     expect(ts_("import sys from 'sys';\nexport const a = (x: unknown) => sys.isNull(x);\nexport const keep = sys.inspect;\n").code).toContain('x === null');
   });
 
-  it('rewrites named imports, with an alias, and keeps the names that are still used', () => {
+  it('rewrites named imports, with an alias, and drops the removed names and keeps the others', () => {
     const r = ts_("import { isString, isNumber as isNum, promisify } from 'util';\nexport const a = (x: unknown) => isString(x) || isNum(x);\nexport const p = promisify;\n");
     expect(r.code).toContain("typeof x === 'string' || typeof x === 'number'");
     expect(r.changes).toEqual({ 'util.isString': 1, 'util.isNumber': 1 });
-    expect(r.code).toContain("import { isString, isNumber as isNum, promisify } from 'util';"); // a partly used import is left as it is
+    // The names that util no longer exports must leave the line, or the import fails in Node 23 and newer.
+    expect(r.code).toContain("import { promisify } from 'util';");
   });
 
   it('removes an import whose every name is no longer used, and only then', () => {

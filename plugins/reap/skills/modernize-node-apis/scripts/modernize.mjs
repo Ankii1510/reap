@@ -20809,6 +20809,7 @@ function bareFunction(name, rule, types2, ts) {
 var FS_CONSTANTS = /* @__PURE__ */ new Set(["F_OK", "R_OK", "W_OK", "X_OK"]);
 var MODULE_TARGET = { util: "util", "node:util": "util", sys: "util", fs: "fs", "node:fs": "fs" };
 var TYPES_IMPORT_NAME = "utilTypes";
+var FS_CONSTANTS_IMPORT_NAME = "fsConstants";
 var TIGHT = /* @__PURE__ */ new Set([
   "Identifier",
   "MemberExpression",
@@ -20947,6 +20948,7 @@ function findEdits(src, ast, ts) {
     else decls.set(name, [d]);
   };
   const assigns = /* @__PURE__ */ new Map();
+  const patternValues = /* @__PURE__ */ new Set();
   const localFns = /* @__PURE__ */ new Map();
   const moduleOf = (lit) => isStr(lit) && MODULE_TARGET[lit.value] ? { target: MODULE_TARGET[lit.value], spec: lit.value } : null;
   const requireSpec = (n) => {
@@ -21002,6 +21004,9 @@ function findEdits(src, ast, ts) {
       case "ClassDeclaration":
       case "ClassExpression":
         if (isNode(n.id)) addDecl(n.id.name, { kind: "other" });
+        break;
+      case "ObjectPattern":
+        for (const prop of n.properties) if (isPropertyNode(prop) && isNode(prop.value)) patternValues.add(prop.value);
         break;
       case "CatchClause":
         for (const name of patternNames(n.param)) addDecl(name, { kind: "other" });
@@ -21088,7 +21093,8 @@ function findEdits(src, ast, ts) {
   }
   const typesNameTaken = visits.some((v) => v.node.type === "Identifier" && v.node.name === TYPES_IMPORT_NAME);
   const imports = ast.body.filter((s) => s.type === "ImportDeclaration");
-  let typesImportSpec = null;
+  const fsNameTaken = visits.some((v) => v.node.type === "Identifier" && v.node.name === FS_CONSTANTS_IMPORT_NAME);
+  const added = /* @__PURE__ */ new Map();
   const edits = [];
   const argText = (arg) => {
     const t = src.slice(arg.start, arg.end);
@@ -21103,8 +21109,41 @@ function findEdits(src, ast, ts) {
     if (!l) return null;
     if (l.origin === "require") return `require(${JSON.stringify(l.spec).replace(/^"|"$/g, "'")}).types`;
     if (typesNameTaken || imports.length === 0) return null;
-    typesImportSpec = l.spec === "sys" ? "util" : l.spec;
+    added.set(TYPES_IMPORT_NAME, { imported: "types", spec: l.spec === "sys" ? "util" : l.spec });
     return TYPES_IMPORT_NAME;
+  };
+  const fsConstantsFor = (l) => {
+    if (l.origin === "require") return `require('${l.spec}').constants`;
+    if (fsNameTaken || imports.length === 0) return null;
+    added.set(FS_CONSTANTS_IMPORT_NAME, { imported: "constants", spec: l.spec });
+    return FS_CONSTANTS_IMPORT_NAME;
+  };
+  const isValueUse = (parent, key) => {
+    if (!parent) return false;
+    switch (parent.type) {
+      case "CallExpression":
+      case "NewExpression":
+        return key === "arguments";
+      case "ArrayExpression":
+        return key === "elements";
+      case "VariableDeclarator":
+        return key === "init";
+      case "AssignmentExpression":
+        return key === "right";
+      case "ReturnStatement":
+        return key === "argument";
+      case "ArrowFunctionExpression":
+        return key === "body";
+      case "ConditionalExpression":
+        return key === "consequent" || key === "alternate";
+      case "LogicalExpression":
+        return true;
+      case "Property":
+      case "ObjectProperty":
+        return key === "value" && parent.shorthand !== true;
+      default:
+        return false;
+    }
   };
   const bindingOf = (callee) => {
     if (callee.type === "Identifier") return callee.name;
@@ -21125,6 +21164,17 @@ function findEdits(src, ast, ts) {
   };
   for (const v of visits) {
     const n = v.node;
+    if (n.type === "Identifier" && !patternValues.has(n) && isValueUse(v.parent, v.key)) {
+      const name = n.name;
+      const l = localTarget(name);
+      if (l && l.target === "util" && IS_RULES[l.prop] && !patched.has(name)) {
+        const types2 = l.prop === "isRegExp" || l.prop === "isDate" ? typesFor(n) : "";
+        if (types2 !== null) edits.push({ start: n.start, end: n.end, text: bareFunction(l.prop, IS_RULES[l.prop], types2, ts), rule: `util.${l.prop}`, binding: name });
+      } else if (l && l.target === "fs" && FS_CONSTANTS.has(l.prop) && !patched.has(name)) {
+        const base = fsConstantsFor(l);
+        if (base !== null) edits.push({ start: n.start, end: n.end, text: `${base}.${l.prop}`, rule: `fs.${l.prop}`, binding: name });
+      }
+    }
     if (n.type === "CallExpression") {
       const callee = n.callee;
       if (callee.type === "MemberExpression") {
@@ -21160,10 +21210,11 @@ function findEdits(src, ast, ts) {
       }
     }
   }
-  if (typesImportSpec !== null && edits.length > 0) {
+  if (added.size > 0 && edits.length > 0) {
     const last = imports[imports.length - 1];
-    edits.push({ start: last.end, end: last.end, text: `
-import { types as ${TYPES_IMPORT_NAME} } from '${typesImportSpec}';`, rule: "import" });
+    const lines = [...added].map(([local, { imported, spec }]) => `
+import { ${imported} as ${local} } from '${spec}';`).join("");
+    edits.push({ start: last.end, end: last.end, text: lines, rule: "import" });
   }
   return edits;
 }
@@ -21230,27 +21281,51 @@ function pruneImports(code, dialect, touched) {
   for (const s of ast.body) {
     if (s.type === "ImportDeclaration" && isStr(s.source) && MODULE_TARGET[s.source.value] && s.importKind !== "type" && s.importKind !== "typeof") {
       const names = s.specifiers.map((sp) => sp.local.name);
-      if (names.length > 0 && names.every((x) => touched.has(x))) candidates.push({ start: s.start, end: s.end, names });
+      if (names.length > 0 && names.some((x) => touched.has(x))) candidates.push({ start: s.start, end: s.end, node: s, names });
     } else if (s.type === "TSImportEqualsDeclaration" && s.importKind !== "type") {
       const ref2 = s.moduleReference;
       const name = s.id.name;
-      if (ref2?.type === "TSExternalModuleReference" && isStr(ref2.expression) && MODULE_TARGET[ref2.expression.value] && touched.has(name)) candidates.push({ start: s.start, end: s.end, names: [name] });
+      if (ref2?.type === "TSExternalModuleReference" && isStr(ref2.expression) && MODULE_TARGET[ref2.expression.value] && touched.has(name)) candidates.push({ start: s.start, end: s.end, node: s, names: [name] });
     }
   }
   if (candidates.length === 0) return code;
-  const used = /* @__PURE__ */ new Map();
-  for (const { node } of walk(ast)) {
+  const used = /* @__PURE__ */ new Set();
+  for (const { node, parent, key } of walk(ast)) {
     if (node.type !== "Identifier" && node.type !== "JSXIdentifier" || typeof node.name !== "string") continue;
     if (candidates.some((c) => node.start >= c.start && node.end <= c.end)) continue;
-    used.set(node.name, (used.get(node.name) ?? 0) + 1);
+    if (parent && parent.type === "MemberExpression" && key === "property" && parent.computed !== true) continue;
+    if (parent && (parent.type === "Property" || parent.type === "ObjectProperty") && key === "key" && parent.computed !== true && parent.shorthand !== true) continue;
+    used.add(node.name);
+  }
+  const cuts = [];
+  for (const c of candidates) {
+    const specs = c.node.type === "ImportDeclaration" ? c.node.specifiers : [];
+    const dead = (sp) => touched.has(sp.local.name) && !used.has(sp.local.name);
+    if (c.names.every((nm) => touched.has(nm) && !used.has(nm))) {
+      let end = c.end;
+      if (code[end] === "\r") end++;
+      if (code[end] === "\n") end++;
+      cuts.push({ start: c.start, end, text: "" });
+      continue;
+    }
+    const named = specs.filter((sp) => sp.type === "ImportSpecifier");
+    const keep = named.filter((sp) => !dead(sp));
+    if (named.length === 0 || keep.length === named.length) continue;
+    const first = named[0];
+    const last = named[named.length - 1];
+    if (keep.length > 0) {
+      const multiline = code.slice(first.start, last.end).includes("\n");
+      cuts.push({ start: first.start, end: last.end, text: keep.map((sp) => code.slice(sp.start, sp.end)).join(multiline ? ",\n  " : ", ") });
+    } else {
+      const before = specs.filter((sp) => sp.type !== "ImportSpecifier");
+      if (before.length === 0) continue;
+      const close = code.indexOf("}", last.end);
+      if (close < 0) continue;
+      cuts.push({ start: before[before.length - 1].end, end: close + 1, text: "" });
+    }
   }
   let out = code;
-  for (const c of candidates.filter((x) => x.names.every((nm) => !used.has(nm))).sort((a, b) => b.start - a.start)) {
-    let end = c.end;
-    if (out[end] === "\r") end++;
-    if (out[end] === "\n") end++;
-    out = out.slice(0, c.start) + out.slice(end);
-  }
+  for (const c of cuts.sort((x, y) => y.start - x.start)) out = out.slice(0, c.start) + c.text + out.slice(c.end);
   return out;
 }
 var MAX_PASSES = 6;
