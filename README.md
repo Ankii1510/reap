@@ -10,7 +10,7 @@ Three steps, one name:
 | **Revive** | Rewrites Node.js APIs that newer versions removed, and gives you a patch | In your browser, in the CLI, in an MCP server, as a skill |
 | **Verify** | Revives an abandoned npm library, then runs the old and the new code side by side and says `VERIFIED`, `UNSAFE` or `INCONCLUSIVE` | In Docker sandboxes, or as a skill on your own machine |
 
-**Live app:** https://web-production-a69e487a.up.railway.app (Scan and Revive work there. Verify needs a machine with Docker, so the page tells you how to run it yourself.)
+**Live app:** https://web-fawn-eta-3k2tnxnnbf.vercel.app (Scan and Revive work there. Verify needs a machine with Docker, so the page tells you how to run it yourself.)
 **Demo video:** see the Devpost submission.
 
 ![Reap's graveyard map with the details of a vulnerable package](docs/screenshots/reap-map.png)

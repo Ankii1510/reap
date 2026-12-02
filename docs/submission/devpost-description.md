@@ -35,7 +35,7 @@ Per-line comment age, more removed-API rules, a hosted Verify worker, and trying
 TypeScript, Next.js, React, Tailwind CSS, acorn, Docker, GitHub REST API, OSV.dev, Model Context Protocol, fast-check, Vitest, Kiro
 
 ## Links
-- Live app: https://web-production-a69e487a.up.railway.app
+- Live app: https://web-fawn-eta-3k2tnxnnbf.vercel.app
 - Code: https://github.com/Ankii1510/reap
 - Video: (YouTube link, added when uploaded)
 

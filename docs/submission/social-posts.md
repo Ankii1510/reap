@@ -5,7 +5,7 @@ Rules: posted during the submission period, starts with `#KiroweenHackathon26`, 
 ## X / LinkedIn (short)
 #KiroweenHackathon26 I built Reap: paste a GitHub repo and it draws the dead code as a graveyard. Tombstones for unused files, zombies for vulnerable packages, ghosts for old TODOs. Runs in your browser, no key.
 What I like most about Kiro: writing the requirement first ("never write outside the folder") gave me the hostile-path tests before the code existed.
-Live: https://web-production-a69e487a.up.railway.app
+Live: https://web-fawn-eta-3k2tnxnnbf.vercel.app
 
 ## LinkedIn (longer)
 #KiroweenHackathon26 My Kiroween project is called Reap.

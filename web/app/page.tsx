@@ -32,9 +32,6 @@ export default function Home() {
       </section>
 
       <section aria-label="Choose a tool" className="grid gap-6 py-10 lg:grid-cols-2">
-        <Suspense fallback={<div className="rounded-3xl border-2 border-edge bg-surface p-8 text-center text-muted">Loading…</div>}>
-          <VerifyCard />
-        </Suspense>
         <div className="necro-pop flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ember sm:p-8">
           <Ghost className="necro-ghost mx-auto h-10 w-8" />
           <h2 className="font-display text-2xl text-text">Scan and Revive</h2>
@@ -48,6 +45,9 @@ export default function Home() {
             </Link>
           </div>
         </div>
+        <Suspense fallback={<div className="rounded-3xl border-2 border-edge bg-surface p-8 text-center text-muted">Loading…</div>}>
+          <VerifyCard />
+        </Suspense>
       </section>
 
       <section aria-labelledby="how-title" className="py-10">
