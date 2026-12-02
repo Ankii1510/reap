@@ -30,7 +30,7 @@ export default function Home() {
           <Pumpkin className="h-6 w-6" />
         </p>
         <h1 className="necro-flicker max-w-3xl text-balance font-display text-4xl leading-tight text-text sm:text-6xl">Raise the dead. Reap the rest.</h1>
-        <p className="max-w-2xl text-lg text-muted">Reap finds what is dead in a JavaScript repository, revives what is worth keeping, and checks the result.</p>
+        <p className="max-w-2xl text-lg text-muted">Reap finds what is dead in a repository, revives what is worth keeping, and checks the result.</p>
       </section>
 
       <section aria-label="Choose a tool" className="grid gap-6 py-10 lg:grid-cols-2">
@@ -38,7 +38,7 @@ export default function Home() {
           <Ghost className="necro-ghost mx-auto h-10 w-8" />
           <h2 className="font-display text-2xl text-text">Scan and Revive</h2>
           <p className="text-muted">
-            Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, draws them on a graveyard map, and can revive removed Node.js APIs with a patch.
+            Paste any public GitHub repository (JavaScript, TypeScript, Python, Go, Rust, Ruby, Java and more). Reap finds vulnerable packages, oversized files and old TODO comments, and unused files in JavaScript and TypeScript, draws them on a graveyard map, and can revive removed Node.js APIs with a patch.
           </p>
           <ul aria-label="What Scan finds" className="grid grid-cols-2 gap-3 text-left">
             {KIND_ORDER.map((kind) => (

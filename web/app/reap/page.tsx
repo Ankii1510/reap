@@ -14,7 +14,7 @@ export default function ReapPage() {
         <Ghost className="necro-ghost h-12 w-10" />
         <h1 className="necro-flicker font-display text-4xl leading-tight text-text sm:text-5xl">Reap the graveyard.</h1>
         <p className="text-lg text-muted">
-          Reap scans a JavaScript or TypeScript repository for unused files, vulnerable packages, files over 400 lines and TODO comments from years ago, then buries them on a map you can click through.
+          Reap scans a repository (JavaScript, TypeScript, Python, Go, Rust, Ruby, Java and more) for vulnerable packages, files over 400 lines, TODO comments from years ago and, in JavaScript and TypeScript, unused files, then buries them on a map you can click through.
         </p>
       </header>
       <ReapApp />
