@@ -51,6 +51,8 @@ Revive rewrites `util.isString` and the other removed `util.is*` helpers, and `f
 3. **Verification.** The revived package runs next to the original on the same generated, seeded inputs. Differences are listed with the input that caused them.
 4. **Report.** A Resurrection Report in which every number comes from a measurement, and a patch.
 
+A real example, run in the sandbox: [simple-node-logger](docs/examples/simple-node-logger.md), an npm library with about 28,500 downloads a week whose last release was in August 2021. Tests went from 45 of 49 to 49 of 49, the score from 54 to 63, and verification found no behavior change.
+
 Try it without Docker, with any coding agent, on a bundled 2014-style library: `./scripts/demo-verify.sh`. It shows 3 of 5 tests passing, the rewrite, 5 of 5, `VERIFIED` (336 of 336 calls the same), and then a quiet change that keeps every test green and is caught as `UNSAFE`.
 
 The web version needs Docker. Engines (pick one in `.env`):

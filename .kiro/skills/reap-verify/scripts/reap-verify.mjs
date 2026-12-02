@@ -32054,11 +32054,11 @@ async function runHarness(runner2, image, treeDir, probeDir, args, timeoutMs) {
     timeoutMs
   });
   if (r.timedOut) throw new ProbeInfraError(`probe timed out on ${image}`);
+  if (r.truncated) throw new ProbeInfraError(`probe output was too large on ${image}`);
   const data2 = parseMarker(r.stdout);
   if (data2 === null || typeof data2 !== "object") {
-    throw new ProbeInfraError(`probe produced no result on ${image}: ${r.stderr.trim().slice(0, 200)}`);
+    throw new ProbeInfraError(`probe produced no result on ${image} (exit code ${r.exitCode}): ${r.stderr.trim().slice(0, 200)}`);
   }
-  if (r.truncated) throw new ProbeInfraError("probe output was too large");
   return data2;
 }
 async function listExports(runner2, image, treeDir, probeDir) {

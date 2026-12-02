@@ -35,6 +35,10 @@ Below, `N` stands for `node .kiro/skills/reap-verify/scripts/reap-verify.mjs`. R
 7. **Report.** `N report . --before /tmp/before.json --after /tmp/after.json --verify /tmp/verify.json --attempts <how many repairs you made> --agent "<your name>" --out RESURRECTION.md`.
 8. **Tell the user** the score before and after, the tests before and after, the verification verdict, the files that changed, and the remaining problems from the report. Point them to `RESURRECTION.md` and to `git diff $BASE`.
 
+## Limits
+- Verification calls the library's exported functions with generated inputs. If they write files, open sockets or start timers (a logger, a server), do not run Verify with this skill: it has no sandbox. Use the Reap worker, which runs everything in a container with no network and read-only folders. See `docs/examples/simple-node-logger.md`.
+- Some library tests depend on the clock or the time zone. If a test fails with a time that is off by 30 or 45 minutes, run with `TZ=UTC`.
+
 ## What you must not do
 
 - Do not say a library is verified unless the script printed `VERIFIED`.

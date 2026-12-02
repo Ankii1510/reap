@@ -52,11 +52,12 @@ async function runHarness(runner: SandboxRunner, image: string, treeDir: string,
     timeoutMs,
   });
   if (r.timedOut) throw new ProbeInfraError(`probe timed out on ${image}`);
+  // A cut-off result is not valid JSON, so say so first instead of calling it "no result".
+  if (r.truncated) throw new ProbeInfraError(`probe output was too large on ${image}`);
   const data = parseMarker(r.stdout);
   if (data === null || typeof data !== 'object') {
-    throw new ProbeInfraError(`probe produced no result on ${image}: ${r.stderr.trim().slice(0, 200)}`);
+    throw new ProbeInfraError(`probe produced no result on ${image} (exit code ${r.exitCode}): ${r.stderr.trim().slice(0, 200)}`);
   }
-  if (r.truncated) throw new ProbeInfraError('probe output was too large');
   return data;
 }
 

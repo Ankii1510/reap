@@ -27,6 +27,14 @@ function errMsg(e) {
   }
 }
 
+// Results travel over a pipe and are compared as text. A very long text keeps its start, its length and a hash, so two
+// equal results are still equal and two different ones still differ, while the output stays small.
+var MAX_RESULT_CHARS = 400;
+function shorten(text) {
+  if (typeof text !== 'string' || text.length <= MAX_RESULT_CHARS) return text;
+  var h = crypto.createHash('sha1').update(text).digest('hex');
+  return text.slice(0, 200) + '...#len=' + text.length + '#sha1=' + h;
+}
 function encString(s) {
   if (s.length <= 500) return JSON.stringify(s);
   var h = crypto.createHash('sha1').update(s).digest('hex');
@@ -166,10 +174,10 @@ async function callOnce(fn, self, tagged) {
   try {
     var r = fn.apply(self, args);
     if (r && typeof r.then === 'function') {
-      try { return { e: 'P:' + enc(await r, 0, []) }; }
+      try { return { e: shorten('P:' + enc(await r, 0, [])) }; }
       catch (err) { return { e: 'PTHROW:' + errName(err), msg: errMsg(err) }; }
     }
-    return { e: enc(r, 0, []) };
+    return { e: shorten(enc(r, 0, [])) };
   } catch (err) {
     return { e: 'THROW:' + errName(err), msg: errMsg(err) };
   }
@@ -252,14 +260,13 @@ async function main() {
   } else {
     out = { error: 'unknown mode' };
   }
-  process.stdout.write(MARK + JSON.stringify(out) + '\n');
-  process.exit(0);
+  // On a pipe, stdout.write is asynchronous. Exiting before it has finished would cut a long result at 64 KB.
+  process.stdout.write(MARK + JSON.stringify(out) + '\n', function () { process.exit(0); });
 }
 
 if (wt.isMainThread) {
   main().catch(function (e) {
-    process.stdout.write(MARK + JSON.stringify({ error: String(e && e.message) }) + '\n');
-    process.exit(1);
+    process.stdout.write(MARK + JSON.stringify({ error: String(e && e.message) }) + '\n', function () { process.exit(1); });
   });
 } else {
   workerMain();

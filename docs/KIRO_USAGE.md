@@ -47,7 +47,8 @@ Used for properties that unit tests tend to miss:
 - Shell quoting: for random strings, the quoted text read back by a real `sh` equals the input.
 - Unified diff: for random pairs of texts (including no final line break and empty files) the diff is accepted by the real `git apply` and gives exactly the new text. **This found a real bug:** a counterexample, `"c"` to `"c\na"`, showed that a line gaining a line break was written as unchanged. It is fixed, and the property now runs 200 cases.
 - The codemod is also compared with real Node 22 and Node 24 in containers (`RUN_DOCKER_TESTS=1`), for plain JavaScript and for TypeScript and ES modules (Node 22 strips the types and runs the original and the revived file on the same set of about 45 values).
+- A real abandoned library found a bug that the tests did not. Running Verify on simple-node-logger ended with "probe produced no result". The cause: the harness called `process.exit()` right after writing its result, and on a pipe a long result is cut at 64 KB. Short results (every earlier test) never showed it. The fix writes first and exits in the callback, and long values are shortened with a hash. A regression test makes the old harness fail with the same message and the new one pass.
 - TypeScript: the real TypeScript compiler checks the revived code. That check **found a real problem**: `util.isError(e)` is a type guard, and the first TypeScript rewrite (a plain boolean) made `e.message` stop compiling. The fix is a call with a type predicate. A run over about 4,600 files of real TypeScript projects (zustand, got, zod, trpc, nest) parsed all of them but one, and changed none (they do not use the removed APIs). Repositories whose own `util` module has the same names were left alone.
 
 ## Numbers
-Worker: 201 tests run, 27 more need Docker. Web: 89. Reap: 36 (CLI, MCP server, skill, plugin).
+Worker: 203 tests run, 27 more need Docker. Web: 89. Reap: 36 (CLI, MCP server, skill, plugin).
