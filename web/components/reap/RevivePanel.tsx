@@ -34,6 +34,16 @@ export function RevivePanel({ sources }: { sources: ReadonlyMap<string, string> 
   }
 
   const found = result.files.length > 0;
+  if (result.scanned === 0 && result.skipped.length === 0) {
+    return (
+      <section aria-labelledby="revive-title" className="necro-pop rounded-3xl border-2 border-edge bg-surface p-5 sm:p-6">
+        <h2 id="revive-title" className="font-display text-xl text-text">
+          Revive
+        </h2>
+        <p className="mt-2 text-sm text-muted">Revive fixes Node.js APIs that newer versions removed, so it reads JavaScript and TypeScript. This repository has none.</p>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="revive-title" className="necro-pop rounded-3xl border-2 border-edge bg-surface p-5 sm:p-6">
       <div className="flex items-center gap-3">

@@ -17,7 +17,7 @@ Three steps, one name:
 
 ## Scan
 
-Paste any public JavaScript or TypeScript repository, or pick one of four bundled samples.
+Paste any public GitHub repository, or pick one of four bundled samples. Reap reads JavaScript, TypeScript, Python, Ruby, Go, Rust, Java, Kotlin, C, C++, C#, PHP, Swift and a few more languages. Dependencies are read from `package.json`, `requirements.txt`, `poetry.lock`, `Pipfile.lock`, `Cargo.lock`, `go.mod`, `Gemfile.lock`, `composer.lock` and `pom.xml`, and checked in OSV.dev.
 
 | Creature | What it is |
 | --- | --- |
@@ -29,6 +29,8 @@ Paste any public JavaScript or TypeScript repository, or pick one of four bundle
 Click a creature to see the path, why it was flagged and a command you can copy (`git rm -- file`, `npm uninstall name`, `git blame -L n,n -- file`). **Export Markdown checklist** saves every finding with its command.
 
 ### Honest limits
+- **Unused files are found only in JavaScript and TypeScript**, because only those imports are followed. For other languages Reap reports vulnerable dependencies, long files and old comments. Revive and Verify are for Node.js code only.
+- Checked on real repositories from the command line: `psf/requests` (Python) and `BurntSushi/ripgrep` (Rust, 73 locked crates). Advisories were checked live for PyPI, Go, RubyGems, Packagist and Maven packages. The other languages are covered by unit tests only.
 - Unused files are estimates. Files loaded by a computed name, or by a tool the scanner does not know, can look unused.
 - GitHub's REST API has no line-level history, so "old" means the file's last commit is older than a year.
 - Without a token GitHub allows 60 requests an hour per connection. A scan uses 2 to 17. The number of file ages looked up is capped.

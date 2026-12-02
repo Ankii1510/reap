@@ -32,7 +32,7 @@ export async function findVulnerable(deps: readonly Dependency[], fetchFn: Fetch
   const hits: { dependency: Dependency; ids: string[] }[] = [];
   for (let i = 0; i < deps.length; i += CHUNK) {
     const chunk = deps.slice(i, i + CHUNK);
-    const body = { queries: chunk.map((d) => ({ package: { name: d.name, ecosystem: 'npm' }, version: d.version })) };
+    const body = { queries: chunk.map((d) => ({ package: { name: d.name, ecosystem: d.ecosystem }, version: d.version })) };
     const res = await fetchFn(BATCH_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
     const data = (await json(res)) as { results?: { vulns?: { id?: string }[] }[] };
     chunk.forEach((dependency, k) => {

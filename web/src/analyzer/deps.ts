@@ -1,8 +1,13 @@
+export type Ecosystem = 'npm' | 'PyPI' | 'crates.io' | 'Go' | 'RubyGems' | 'Packagist' | 'Maven';
+
 export interface Dependency {
+  ecosystem: Ecosystem;
   name: string;
   version: string;
-  /** True when the version comes from a lockfile, false when it was guessed from a range in package.json. */
+  /** True when the version is exact (a lockfile, or a pinned `==`), false when it was guessed from a range. */
   locked: boolean;
+  /** The file that the dependency was read from, when it is not package.json. */
+  source?: string;
 }
 
 const NAME = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
@@ -55,11 +60,11 @@ export function readDependencies(pkgText: string | undefined, lockText?: string)
       if (!isPackageName(name) || typeof range !== 'string' || out.has(name)) continue;
       const exact = locked.get(name);
       if (exact) {
-        out.set(name, { name, version: exact, locked: true });
+        out.set(name, { ecosystem: 'npm', name, version: exact, locked: true });
         continue;
       }
       const guess = minVersion(range);
-      if (guess) out.set(name, { name, version: guess, locked: false });
+      if (guess) out.set(name, { ecosystem: 'npm', name, version: guess, locked: false });
     }
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));

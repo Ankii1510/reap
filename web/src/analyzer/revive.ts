@@ -4,8 +4,8 @@ import { unifiedDiff } from './diff';
 /** Files the rules read: JavaScript, JSX, TypeScript and TSX. Declaration files (`.d.ts`) hold no code. */
 const REWRITABLE = /\.(js|cjs|mjs|jsx|ts|tsx|mts|cts)$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
-const TEST_DIR = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\//;
+const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?|(^|\/)test_[^/]*\.py|_(test|spec)\.(py|go|rb|rs|exs?|php)|[^/]*Tests?\.(java|kt|scala|cs|swift|php|dart))$/;
+const TEST_DIR = /(^|\/)(__tests__|__mocks__|tests?|spec|specs|e2e|fixtures?|testdata|testing|androidTest|src\/test)\//;
 /** The words the codemod looks for. Files without any of them are not parsed. */
 const HINT = /\b(isBoolean|isNull|isNullOrUndefined|isNumber|isString|isSymbol|isUndefined|isFunction|isObject|isPrimitive|isRegExp|isDate|isError|isBuffer|F_OK|R_OK|W_OK|X_OK)\b/;
 

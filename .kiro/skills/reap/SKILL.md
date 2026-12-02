@@ -1,6 +1,6 @@
 ---
 name: reap
-description: Find the dead weight in a JavaScript or TypeScript project and fix removed Node.js APIs. Use when asked to find unused files or dead code, check dependencies for known vulnerabilities, find files that are too long, list old TODO, FIXME or HACK comments, make a cleanup checklist, or fix "util.isString is not a function" and other APIs that newer Node.js versions removed. Needs no API key and no Docker. Reads files only and never runs the project's code.
+description: Find the dead weight in a project (JavaScript, TypeScript, Python, Ruby, Go, Rust, Java and more) and fix removed Node.js APIs. Use when asked to find unused files or dead code, check dependencies for known vulnerabilities, find files that are too long, list old TODO, FIXME or HACK comments, make a cleanup checklist, or fix "util.isString is not a function" and other APIs that newer Node.js versions removed. Needs no API key and no Docker. Reads files only and never runs the project's code.
 license: MIT
 compatibility: Needs Node.js 18 or newer. Reads the folder you give it. The vulnerability check asks OSV.dev over the network and is skipped with --offline. File age comes from git history when the folder is a git repository.
 metadata:

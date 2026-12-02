@@ -1,7 +1,9 @@
-import { ageInDays, countLines, findMarkers, isOld, MAX_LINES, OLD_DAYS } from './clutter';
+import { ageInDays, countLines, findMarkersIn, isOld, MAX_LINES, OLD_DAYS } from './clutter';
 import { commentCommand, oversizedFileCommand, removeFileCommand, vulnerableDependencyCommand, type Command } from './commands';
-import { readDependencies } from './deps';
+import { readDependencies, type Dependency } from './deps';
 import { buildImportGraph, findEntryPointsMulti, findUnreachable, isSourcePath, nearestDir } from './graph';
+import { isCodePath, languageOf } from './languages';
+import { readManifests } from './manifests';
 import { findVulnerable, type FetchLike } from './osv';
 import { isTestFile } from './revive';
 import { basename, parseTsconfig, type ResolveContext } from './resolve';
@@ -12,8 +14,10 @@ export interface RepoSnapshot {
   name: string;
   /** Every file path in the repository. */
   paths: readonly string[];
-  /** Text of the JavaScript and TypeScript files that were read. */
+  /** Text of the source files that were read, in JavaScript, TypeScript and the other languages that Reap knows. */
   sources: ReadonlyMap<string, string>;
+  /** Manifest and lock files of ecosystems other than npm (requirements.txt, Cargo.lock, go.mod and so on), by path. */
+  manifests?: ReadonlyMap<string, string>;
   /** The root package.json. */
   packageJson?: string;
   lockfile?: string;
@@ -51,9 +55,19 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
   const notes: string[] = [];
   const findings: Finding[] = [];
   const progress = opts.onProgress ?? (() => undefined);
-  const sources = new Map([...snap.sources].filter(([p]) => isSourcePath(p)));
-  if (sources.size === 0 && snap.skippedFiles === 0) {
-    notes.push(`No JavaScript or TypeScript files were found among the ${snap.paths.length} files of this repository, so there was nothing to read. Reap reads .js, .jsx, .ts, .tsx, .mjs and .cjs files and npm dependencies. A repository in another language is not supported, and an empty result here does not mean that it is clean.`);
+  // Every source file in a language that Reap knows is read for long files and old comments. Only JavaScript and TypeScript have an import graph.
+  const allSources = new Map([...snap.sources].filter(([p]) => isSourcePath(p) || isCodePath(p)));
+  const sources = new Map([...allSources].filter(([p]) => isSourcePath(p)));
+  const languages: Record<string, number> = {};
+  for (const p of allSources.keys()) {
+    const name = languageOf(p)?.name;
+    if (name) languages[name] = (languages[name] ?? 0) + 1;
+  }
+  const manifestDeps = readManifests(snap.manifests ?? new Map());
+  if (allSources.size === 0 && snap.skippedFiles === 0 && manifestDeps.length === 0 && snap.packageJson === undefined) {
+    notes.push(`No source files in a language that Reap reads were found among the ${snap.paths.length} files of this repository, so there was nothing to read. Reap reads JavaScript, TypeScript, Python, Ruby, Go, Rust, Java, Kotlin, C, C++, C#, PHP, Swift and a few more, and the dependencies in package.json, requirements.txt, Cargo.lock, go.mod, Gemfile.lock, composer.lock and pom.xml. An empty result here does not mean that the repository is clean.`);
+  } else if (allSources.size > sources.size) {
+    notes.push(`Unused files are found only in JavaScript and TypeScript, which have imports that can be followed. The ${allSources.size - sources.size} files in other languages were checked for long files and old comments only.`);
   }
 
   // Unused files: nothing that starts a program, a test or a build can reach them through imports.
@@ -82,7 +96,7 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
 
   // Oversized files.
   // Test files are left out. Long test files are common and not a sign of neglect.
-  for (const [path, text] of sources) {
+  for (const [path, text] of allSources) {
     if (isTestFile(path)) continue;
     const lines = countLines(text);
     if (lines > MAX_LINES) {
@@ -93,7 +107,7 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
   }
 
   // Vulnerable dependencies.
-  const deps = readDependencies(snap.packageJson, snap.lockfile);
+  const deps: Dependency[] = [...readDependencies(snap.packageJson, snap.lockfile), ...manifestDeps];
   if (deps.length > 0) {
     progress({ step: 'Checking dependencies against OSV.dev', total: deps.length });
     try {
@@ -102,17 +116,17 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
         const { dependency: d } = v;
         const shown = v.details.map((x) => `${x.id}${x.severity ? ` (${x.severity.toLowerCase()})` : ''}${x.summary ? `: ${x.summary}` : ''}`).join('; ');
         const more = v.ids.length > v.details.length ? ` and ${v.ids.length - v.details.length} more` : '';
-        const guess = d.locked ? '' : ' The version was taken from the range in package.json because no lockfile was found, so check it.';
+        const guess = d.locked || d.ecosystem !== 'npm' ? '' : ' The version was taken from the range in package.json because no lockfile was found, so check it.';
         findings.push(
           toFinding(
             {
-              id: `vulnerable-dependency:${d.name}`,
+              id: `vulnerable-dependency:${d.ecosystem}:${d.name}`,
               kind: 'vulnerable-dependency',
               title: `${d.name}@${d.version}`,
               path: null,
               reason: `${v.ids.length} known ${v.ids.length === 1 ? 'advisory' : 'advisories'} for this version: ${shown || v.ids.join(', ')}${more}.${guess}`,
             },
-            vulnerableDependencyCommand(d.name),
+            vulnerableDependencyCommand(d.name, d.ecosystem),
           ),
         );
       }
@@ -124,8 +138,8 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
 
   // Old TODO, FIXME and HACK comments. A file's age is the date of its last change, because GitHub's API has no line-level history.
   progress({ step: 'Reading comments' });
-  const withMarkers = [...sources]
-    .map(([path, text]) => ({ path, markers: findMarkers(text) }))
+  const withMarkers = [...allSources]
+    .map(([path, text]) => ({ path, markers: findMarkersIn(path, text) }))
     .filter((f) => f.markers.length > 0)
     .sort((a, b) => b.markers.length - a.markers.length || a.path.localeCompare(b.path));
   const lookups = opts.maxDateLookups ?? 20;
@@ -167,7 +181,7 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
   return {
     repo: snap.name,
     findings: sortFindings(findings),
-    stats: { treeFiles: snap.paths.length, sourceFiles: sources.size, skippedFiles: snap.skippedFiles, dependencies: deps.length, undatedComments: undated },
+    stats: { treeFiles: snap.paths.length, sourceFiles: allSources.size, skippedFiles: snap.skippedFiles, dependencies: deps.length, undatedComments: undated, languages },
     notes,
   };
 }

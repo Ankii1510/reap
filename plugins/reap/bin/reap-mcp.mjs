@@ -3913,10 +3913,10 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative, options, skipNormalization) {
+    function resolveComponent(base2, relative, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
-        base = parse6(serialize(base, options), options);
+        base2 = parse6(serialize(base2, options), options);
         relative = parse6(serialize(relative, options), options);
       }
       options = options || {};
@@ -3936,33 +3936,33 @@ var require_fast_uri = __commonJS({
           target.query = relative.query;
         } else {
           if (!relative.path) {
-            target.path = base.path;
+            target.path = base2.path;
             if (relative.query !== void 0) {
               target.query = relative.query;
             } else {
-              target.query = base.query;
+              target.query = base2.query;
             }
           } else {
             if (relative.path[0] === "/") {
               target.path = removeDotSegments(relative.path);
             } else {
-              const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
-              if (baseHasAuthority && !base.path) {
+              const baseHasAuthority = base2.userinfo !== void 0 || base2.host !== void 0 || base2.port !== void 0;
+              if (baseHasAuthority && !base2.path) {
                 target.path = "/" + relative.path;
-              } else if (!base.path) {
+              } else if (!base2.path) {
                 target.path = relative.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
+                target.path = base2.path.slice(0, base2.path.lastIndexOf("/") + 1) + relative.path;
               }
-              target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
+              target.path = base2.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
             target.query = relative.query;
           }
-          target.userinfo = base.userinfo;
-          target.host = base.host;
-          target.port = base.port;
+          target.userinfo = base2.userinfo;
+          target.host = base2.host;
+          target.port = base2.port;
         }
-        target.scheme = base.scheme;
+        target.scheme = base2.scheme;
       }
       target.fragment = relative.fragment;
       return target;
@@ -13771,15 +13771,15 @@ var require_lib = __commonJS({
         }
         return node2;
       }
-      stopParseSubscript(base, state) {
-        const node2 = super.stopParseSubscript(base, state);
+      stopParseSubscript(base2, state) {
+        const node2 = super.stopParseSubscript(base2, state);
         if (state.optionalChainMember) {
-          return this.estreeParseChainExpression(node2, base.loc.end);
+          return this.estreeParseChainExpression(node2, base2.loc.end);
         }
         return node2;
       }
-      parseMember(base, startLoc, state, computed, optional2) {
-        const node2 = super.parseMember(base, startLoc, state, computed, optional2);
+      parseMember(base2, startLoc, state, computed, optional2) {
+        const node2 = super.parseMember(base2, startLoc, state, computed, optional2);
         if (node2.type === "OptionalMemberExpression") {
           this.castNodeTo(node2, "MemberExpression");
         } else {
@@ -16563,18 +16563,18 @@ var require_lib = __commonJS({
       parseParenAndDistinguishExpression(canBeArrow) {
         return super.parseParenAndDistinguishExpression(canBeArrow && !this.noArrowAt.has(this.state.start));
       }
-      parseSubscripts(base, startLoc, noCalls) {
-        if (base.type === "Identifier" && base.name === "async" && this.noArrowAt.has(this.offsetToSourcePos(startLoc.index))) {
+      parseSubscripts(base2, startLoc, noCalls) {
+        if (base2.type === "Identifier" && base2.name === "async" && this.noArrowAt.has(this.offsetToSourcePos(startLoc.index))) {
           this.next();
           const node2 = this.startNodeAt(startLoc);
-          node2.callee = base;
+          node2.callee = base2;
           node2.arguments = super.parseCallExpressionArguments();
-          base = this.finishNode(node2, "CallExpression");
-        } else if (this.match(47) && this.atPossibleAsyncArrow(base)) {
+          base2 = this.finishNode(node2, "CallExpression");
+        } else if (this.match(47) && this.atPossibleAsyncArrow(base2)) {
           const state = this.state.clone();
           const arrow = this.tryParse((abort) => this.parseAsyncArrowWithTypeParameters(startLoc) || abort(), state);
           if (!arrow.error && !arrow.aborted) return arrow.node;
-          const result = this.tryParse(() => super.parseSubscripts(base, startLoc, noCalls), state);
+          const result = this.tryParse(() => super.parseSubscripts(base2, startLoc, noCalls), state);
           if (result.node && !result.error) return result.node;
           if (arrow.node) {
             this.state = arrow.failState;
@@ -16586,18 +16586,18 @@ var require_lib = __commonJS({
           }
           throw arrow.error || result.error;
         }
-        return super.parseSubscripts(base, startLoc, noCalls);
+        return super.parseSubscripts(base2, startLoc, noCalls);
       }
-      parseSubscript(base, startLoc, noCalls, subscriptState) {
+      parseSubscript(base2, startLoc, noCalls, subscriptState) {
         if (this.match(18) && this.isLookaheadToken_lt()) {
           subscriptState.optionalChainMember = true;
           if (noCalls) {
             subscriptState.stop = true;
-            return base;
+            return base2;
           }
           this.next();
           const node2 = this.startNodeAt(startLoc);
-          node2.callee = base;
+          node2.callee = base2;
           node2.typeArguments = this.flowParseTypeParameterInstantiationInExpression();
           this.expect(10);
           node2.arguments = this.parseCallExpressionArguments();
@@ -16605,7 +16605,7 @@ var require_lib = __commonJS({
           return this.finishCallExpression(node2, true);
         } else if (!noCalls && this.shouldParseTypes() && (this.match(47) || this.match(51))) {
           const node2 = this.startNodeAt(startLoc);
-          node2.callee = base;
+          node2.callee = base2;
           const result = this.tryParse(() => {
             node2.typeArguments = this.flowParseTypeParameterInstantiationCallOrNew();
             this.expect(10);
@@ -16620,7 +16620,7 @@ var require_lib = __commonJS({
             return result.node;
           }
         }
-        return super.parseSubscript(base, startLoc, noCalls, subscriptState);
+        return super.parseSubscript(base2, startLoc, noCalls, subscriptState);
       }
       parseNewCallee(node2) {
         super.parseNewCallee(node2);
@@ -21034,62 +21034,62 @@ var require_lib = __commonJS({
         }
         return this.parseSubscripts(expr, startLoc);
       }
-      parseSubscripts(base, startLoc, noCalls) {
+      parseSubscripts(base2, startLoc, noCalls) {
         const state = {
           optionalChainMember: false,
-          maybeAsyncArrow: this.atPossibleAsyncArrow(base),
+          maybeAsyncArrow: this.atPossibleAsyncArrow(base2),
           stop: false
         };
         do {
-          base = this.parseSubscript(base, startLoc, noCalls, state);
+          base2 = this.parseSubscript(base2, startLoc, noCalls, state);
           state.maybeAsyncArrow = false;
         } while (!state.stop);
-        return base;
+        return base2;
       }
-      parseSubscript(base, startLoc, noCalls, state) {
+      parseSubscript(base2, startLoc, noCalls, state) {
         const {
           type
         } = this.state;
         if (!noCalls && type === 15) {
-          return this.parseBind(base, startLoc, state);
+          return this.parseBind(base2, startLoc, state);
         } else if (tokenIsTemplate(type)) {
-          return this.parseTaggedTemplateExpression(base, startLoc, state);
+          return this.parseTaggedTemplateExpression(base2, startLoc, state);
         }
         let optional2 = false;
         if (type === 18) {
           if (noCalls) {
             this.raise(Errors.OptionalChainingNoNew, this.state.startLoc);
             if (this.lookaheadCharCode() === 40) {
-              return this.stopParseSubscript(base, state);
+              return this.stopParseSubscript(base2, state);
             }
           }
           state.optionalChainMember = optional2 = true;
           this.next();
         }
         if (!noCalls && this.match(10)) {
-          return this.parseCoverCallAndAsyncArrowHead(base, startLoc, state, optional2);
+          return this.parseCoverCallAndAsyncArrowHead(base2, startLoc, state, optional2);
         } else {
           const computed = this.eat(0);
           if (computed || optional2 || this.eat(16)) {
-            return this.parseMember(base, startLoc, state, computed, optional2);
+            return this.parseMember(base2, startLoc, state, computed, optional2);
           } else {
-            return this.stopParseSubscript(base, state);
+            return this.stopParseSubscript(base2, state);
           }
         }
       }
-      stopParseSubscript(base, state) {
+      stopParseSubscript(base2, state) {
         state.stop = true;
-        return base;
+        return base2;
       }
-      parseMember(base, startLoc, state, computed, optional2) {
+      parseMember(base2, startLoc, state, computed, optional2) {
         const node2 = this.startNodeAt(startLoc);
-        node2.object = base;
+        node2.object = base2;
         node2.computed = computed;
         if (computed) {
           node2.property = this.parseExpression();
           this.expect(3);
         } else if (this.match(140)) {
-          if (base.type === "Super") {
+          if (base2.type === "Super") {
             this.raise(Errors.SuperPrivateField, startLoc);
           }
           this.classScope.usePrivateName(this.state.value, this.state.startLoc);
@@ -21104,12 +21104,12 @@ var require_lib = __commonJS({
           return this.finishNode(node2, "MemberExpression");
         }
       }
-      parseBind(base, startLoc, state) {
+      parseBind(base2, startLoc, state) {
         const node2 = this.startNodeAt(startLoc);
-        node2.object = base;
+        node2.object = base2;
         this.next();
-        const callee = this.parseNoCallExpr((base2) => {
-          throw this.raise(Errors.UnsupportedBindRHS, base2);
+        const callee = this.parseNoCallExpr((base3) => {
+          throw this.raise(Errors.UnsupportedBindRHS, base3);
         });
         if (callee.type === "Super" || callee.type === "Import") {
           throw this.raise(Errors.UnsupportedBindRHS, callee);
@@ -21118,13 +21118,13 @@ var require_lib = __commonJS({
         state.stop = true;
         return this.parseSubscripts(this.finishNode(node2, "BindExpression"), startLoc, false);
       }
-      parseCoverCallAndAsyncArrowHead(base, startLoc, state, optional2) {
+      parseCoverCallAndAsyncArrowHead(base2, startLoc, state, optional2) {
         const oldMaybeInArrowParameters = this.state.maybeInArrowParameters;
         let refExpressionErrors = null;
         this.state.maybeInArrowParameters = true;
         this.next();
         const node2 = this.startNodeAt(startLoc);
-        node2.callee = base;
+        node2.callee = base2;
         const {
           maybeAsyncArrow,
           optionalChainMember
@@ -21139,7 +21139,7 @@ var require_lib = __commonJS({
         if (optional2) {
           node2.arguments = this.parseCallExpressionArguments();
         } else {
-          node2.arguments = this.parseCallExpressionArguments(base.type !== "Super", node2, refExpressionErrors);
+          node2.arguments = this.parseCallExpressionArguments(base2.type !== "Super", node2, refExpressionErrors);
         }
         const finishedNode = this.finishCallExpression(node2, optionalChainMember);
         if (maybeAsyncArrow && !optional2) {
@@ -21167,17 +21167,17 @@ var require_lib = __commonJS({
       toReferencedArguments(node2, isParenthesizedExpr) {
         this.toReferencedListDeep(node2.arguments, isParenthesizedExpr);
       }
-      parseTaggedTemplateExpression(base, startLoc, state) {
+      parseTaggedTemplateExpression(base2, startLoc, state) {
         const node2 = this.startNodeAt(startLoc);
-        node2.tag = base;
+        node2.tag = base2;
         node2.quasi = this.parseTemplate(true);
         if (state.optionalChainMember) {
           this.raise(Errors.OptionalChainingNoTemplate, startLoc);
         }
         return this.finishNode(node2, "TaggedTemplateExpression");
       }
-      atPossibleAsyncArrow(base) {
-        return base.type === "Identifier" && base.name === "async" && this.state.lastTokEndLoc.index === base.end && !this.canInsertSemicolon() && base.end - base.start === 5 && this.offsetToSourcePos(base.start) === this.state.potentialArrowAt;
+      atPossibleAsyncArrow(base2) {
+        return base2.type === "Identifier" && base2.name === "async" && this.state.lastTokEndLoc.index === base2.end && !this.canInsertSemicolon() && base2.end - base2.start === 5 && this.offsetToSourcePos(base2.start) === this.state.potentialArrowAt;
       }
       finishCallExpression(node2, optional2) {
         if (node2.callee.type === "Import") {
@@ -21233,11 +21233,11 @@ var require_lib = __commonJS({
       parseNoCallExpr(onUnparenthesizedImportExpression) {
         const startLoc = this.state.startLoc;
         const isImport = this.match(83);
-        const base = this.parseExprAtom();
-        if (isImport && base.type === "ImportExpression") {
-          onUnparenthesizedImportExpression(base);
+        const base2 = this.parseExprAtom();
+        if (isImport && base2.type === "ImportExpression") {
+          onUnparenthesizedImportExpression(base2);
         }
-        return this.parseSubscripts(base, startLoc, true);
+        return this.parseSubscripts(base2, startLoc, true);
       }
       parseExprAtom(refExpressionErrors) {
         let node2;
@@ -21313,8 +21313,8 @@ var require_lib = __commonJS({
             node2 = this.startNode();
             this.next();
             node2.object = null;
-            const callee = node2.callee = this.parseNoCallExpr((base) => {
-              throw this.raise(Errors.UnsupportedBind, base);
+            const callee = node2.callee = this.parseNoCallExpr((base2) => {
+              throw this.raise(Errors.UnsupportedBind, base2);
             });
             if (callee.type === "MemberExpression") {
               return this.finishNode(node2, "BindExpression");
@@ -21708,8 +21708,8 @@ var require_lib = __commonJS({
         return this.finishNode(node2, "NewExpression");
       }
       parseNewCallee(node2) {
-        const callee = this.parseNoCallExpr((base) => {
-          this.raise(Errors.ImportCallNotNewExpression, base);
+        const callee = this.parseNoCallExpr((base2) => {
+          this.raise(Errors.ImportCallNotNewExpression, base2);
         });
         node2.callee = callee;
         if (callee.type === "Import") {
@@ -26076,19 +26076,19 @@ var require_lib = __commonJS({
         }
         return node2;
       }
-      parseSubscript(base, startLoc, noCalls, state) {
+      parseSubscript(base2, startLoc, noCalls, state) {
         if (!this.hasPrecedingLineBreak() && this.match(35)) {
           this.state.canStartJSXElement = false;
           this.next();
           const nonNullExpression = this.startNodeAt(startLoc);
-          nonNullExpression.expression = base;
+          nonNullExpression.expression = base2;
           return this.finishNode(nonNullExpression, "TSNonNullExpression");
         }
         let isOptionalCall = false;
         if (this.match(18) && this.lookaheadCharCode() === 60) {
           if (noCalls) {
             state.stop = true;
-            return base;
+            return base2;
           }
           state.optionalChainMember = isOptionalCall = true;
           this.next();
@@ -26097,7 +26097,7 @@ var require_lib = __commonJS({
           let missingParenErrorLoc;
           let parsingAsyncArrow = true;
           const parseAttempt = () => {
-            if (!noCalls && this.atPossibleAsyncArrow(base)) {
+            if (!noCalls && this.atPossibleAsyncArrow(base2)) {
               const asyncArrowFn = this.tsTryParseGenericAsyncArrowFunction(startLoc);
               if (asyncArrowFn) {
                 state.stop = true;
@@ -26112,13 +26112,13 @@ var require_lib = __commonJS({
               return;
             }
             if (tokenIsTemplate(this.state.type)) {
-              const result2 = super.parseTaggedTemplateExpression(base, startLoc, state);
+              const result2 = super.parseTaggedTemplateExpression(base2, startLoc, state);
               result2.typeParameters = typeArguments;
               return result2;
             }
             if (!noCalls && this.eat(10)) {
               const node3 = this.startNodeAt(startLoc);
-              node3.callee = base;
+              node3.callee = base2;
               node3.arguments = this.parseCallExpressionArguments();
               this.tsCheckForInvalidTypeCasts(node3.arguments);
               node3.typeParameters = typeArguments;
@@ -26132,7 +26132,7 @@ var require_lib = __commonJS({
               return;
             }
             const node2 = this.startNodeAt(startLoc);
-            node2.expression = base;
+            node2.expression = base2;
             node2.typeParameters = typeArguments;
             return this.finishNode(node2, "TSInstantiationExpression");
           };
@@ -26151,13 +26151,13 @@ var require_lib = __commonJS({
                 this.raise(TSErrors.InvalidPropertyAccessAfterInstantiationExpression, this.state.startLoc);
               }
               if (!this.match(16) && !this.match(18)) {
-                result.expression = super.stopParseSubscript(base, state);
+                result.expression = super.stopParseSubscript(base2, state);
               }
             }
             return result;
           }
         }
-        return super.parseSubscript(base, startLoc, noCalls, state);
+        return super.parseSubscript(base2, startLoc, noCalls, state);
       }
       parseNewCallee(node2) {
         var _callee$extra;
@@ -27044,8 +27044,8 @@ var require_lib = __commonJS({
         node2.returnType = result.node;
         return node2;
       }
-      atPossibleAsyncArrow(base) {
-        return super.atPossibleAsyncArrow(base) && !this.noArrowAt.has(this.offsetToSourcePos(base.start));
+      atPossibleAsyncArrow(base2) {
+        return super.atPossibleAsyncArrow(base2) && !this.noArrowAt.has(this.offsetToSourcePos(base2.start));
       }
       parseMaybeConditional(refExpressionErrors) {
         if (!this.tsIsArrowReturnTypeRestrictedAt(this.state.start)) {
@@ -31484,23 +31484,23 @@ var ZodEffects = class extends ZodType {
     }
     if (effect.type === "transform") {
       if (ctx.common.async === false) {
-        const base = this._def.schema._parseSync({
+        const base2 = this._def.schema._parseSync({
           data: ctx.data,
           path: ctx.path,
           parent: ctx
         });
-        if (!isValid(base))
+        if (!isValid(base2))
           return INVALID;
-        const result = effect.transform(base.value, checkCtx);
+        const result = effect.transform(base2.value, checkCtx);
         if (result instanceof Promise) {
           throw new Error(`Asynchronous transform encountered during synchronous parse operation. Use .parseAsync instead.`);
         }
         return { status: status.value, value: result };
       } else {
-        return this._def.schema._parseAsync({ data: ctx.data, path: ctx.path, parent: ctx }).then((base) => {
-          if (!isValid(base))
+        return this._def.schema._parseAsync({ data: ctx.data, path: ctx.path, parent: ctx }).then((base2) => {
+          if (!isValid(base2))
             return INVALID;
-          return Promise.resolve(effect.transform(base.value, checkCtx)).then((result) => ({
+          return Promise.resolve(effect.transform(base2.value, checkCtx)).then((result) => ({
             status: status.value,
             value: result
           }));
@@ -32979,7 +32979,7 @@ function defineLazyInternal(inst, key, compute) {
     }
   });
 }
-function installLazyProp(inst, key, make, enumerable) {
+function installLazyProp(inst, key, make2, enumerable) {
   const proto = claim(inst, key);
   if (!proto)
     return;
@@ -32988,7 +32988,7 @@ function installLazyProp(inst, key, make, enumerable) {
     get() {
       const desc = { configurable: true, writable: true, enumerable, value: void 0 };
       Object.defineProperty(this, key, desc);
-      desc.value = make(this);
+      desc.value = make2(this);
       Object.defineProperty(this, key, desc);
       return desc.value;
     },
@@ -33170,12 +33170,12 @@ var $ZodError = $constructor("$ZodError", initializer);
 var $ZodRealError = $constructor("$ZodError", initializer, void 0, {
   Parent: Error
 });
-function node(obj, key, make) {
+function node(obj, key, make2) {
   if (!Object.prototype.hasOwnProperty.call(obj, key)) {
     if (key === "__proto__") {
-      Object.defineProperty(obj, key, { value: make(), writable: true, enumerable: true, configurable: true });
+      Object.defineProperty(obj, key, { value: make2(), writable: true, enumerable: true, configurable: true });
     } else {
-      obj[key] = make();
+      obj[key] = make2();
     }
   }
   return obj[key];
@@ -36800,14 +36800,14 @@ var memo = {
     var _a3;
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
-      const base = inst._zod.parse;
+      const base2 = inst._zod.parse;
       const wrapped = (payload, ctx) => {
         if (ctx.direction !== "backward" && isBackEdge(ctx, payload.value))
           throw new $ZodCyclicError();
-        return base(payload, ctx);
+        return base2(payload, ctx);
       };
       inst._zod.parse = wrapped;
-      if (inst._zod.run === base)
+      if (inst._zod.run === base2)
         inst._zod.run = wrapped;
     });
   },
@@ -36819,15 +36819,15 @@ var memo = {
     let lastBucket;
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
-      const base = inst._zod.parse;
+      const base2 = inst._zod.parse;
       const wrapped = (payload, ctx) => {
         if (isRecursiveInst === void 0) {
           const walked = isRecursive(inst, /* @__PURE__ */ new Set(), false);
           if (walked === NONE) {
-            inst._zod.parse = base;
+            inst._zod.parse = base2;
             if (inst._zod.run === wrapped)
-              inst._zod.run = base;
-            return base(payload, ctx);
+              inst._zod.run = base2;
+            return base2(payload, ctx);
           }
           if (walked === PROVEN || rechecked)
             isRecursiveInst = true;
@@ -36836,7 +36836,7 @@ var memo = {
         }
         const input2 = payload.value;
         if (!isRef(input2))
-          return base(payload, ctx);
+          return base2(payload, ctx);
         let state = ctx[STATE];
         if (!state) {
           state = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
@@ -36865,7 +36865,7 @@ var memo = {
         }
         handoff = bucket;
         const depth = open.length;
-        const result = base(payload, ctx);
+        const result = base2(payload, ctx);
         handoff = void 0;
         const entry = open.length > depth ? open.pop() : void 0;
         if (result instanceof Promise) {
@@ -36880,7 +36880,7 @@ var memo = {
         return result;
       };
       inst._zod.parse = wrapped;
-      if (inst._zod.run === base)
+      if (inst._zod.run === base2)
         inst._zod.run = wrapped;
     });
   }
@@ -49400,12 +49400,12 @@ __export(checks_exports2, {
 
 // node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
-function _lazyMethod(proto, key, make) {
+function _lazyMethod(proto, key, make2) {
   Object.defineProperty(proto, key, {
     configurable: true,
     enumerable: false,
     get() {
-      const value = make(this);
+      const value = make2(this);
       Object.defineProperty(this, key, { value, configurable: true, writable: true });
       return value;
     },
@@ -54157,19 +54157,19 @@ function parseNullableDef(def, refs) {
     };
   }
   if (refs.target === "openApi3") {
-    const base2 = parseDef(def.innerType._def, {
+    const base3 = parseDef(def.innerType._def, {
       ...refs,
       currentPath: [...refs.currentPath]
     });
-    if (base2 && "$ref" in base2)
-      return { allOf: [base2], nullable: true };
-    return base2 && { ...base2, nullable: true };
+    if (base3 && "$ref" in base3)
+      return { allOf: [base3], nullable: true };
+    return base3 && { ...base3, nullable: true };
   }
-  const base = parseDef(def.innerType._def, {
+  const base2 = parseDef(def.innerType._def, {
     ...refs,
     currentPath: [...refs.currentPath, "anyOf", "0"]
   });
-  return base && { anyOf: [base, { type: "null" }] };
+  return base2 && { anyOf: [base2, { type: "null" }] };
 }
 
 // node_modules/zod-to-json-schema/dist/esm/parsers/number.js
@@ -55596,8 +55596,8 @@ var Protocol = class {
 function isPlainObject2(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
-function mergeCapabilities(base, additional) {
-  const result = { ...base };
+function mergeCapabilities(base2, additional) {
+  const result = { ...base2 };
   for (const key in additional) {
     const k = key;
     const addValue = additional[k];
@@ -59912,15 +59912,15 @@ pp$5.parseExprSubscripts = function(refDestructuringErrors, forInit) {
   }
   return result;
 };
-pp$5.parseSubscripts = function(base, startPos, startLoc, noCalls, forInit) {
-  var maybeAsyncArrow = this.options.ecmaVersion >= 8 && base.type === "Identifier" && base.name === "async" && this.lastTokEnd === base.end && !this.canInsertSemicolon() && base.end - base.start === 5 && this.potentialArrowAt === base.start;
+pp$5.parseSubscripts = function(base2, startPos, startLoc, noCalls, forInit) {
+  var maybeAsyncArrow = this.options.ecmaVersion >= 8 && base2.type === "Identifier" && base2.name === "async" && this.lastTokEnd === base2.end && !this.canInsertSemicolon() && base2.end - base2.start === 5 && this.potentialArrowAt === base2.start;
   var optionalChained = false;
   while (true) {
-    var element = this.parseSubscript(base, startPos, startLoc, noCalls, maybeAsyncArrow, optionalChained, forInit);
+    var element = this.parseSubscript(base2, startPos, startLoc, noCalls, maybeAsyncArrow, optionalChained, forInit);
     if (element.optional) {
       optionalChained = true;
     }
-    if (element.end === base.end || element.type === "ArrowFunctionExpression") {
+    if (element.end === base2.end || element.type === "ArrowFunctionExpression") {
       if (optionalChained) {
         var chainNode = this.startNodeAt(startPos, startLoc);
         chainNode.expression = element;
@@ -59928,7 +59928,7 @@ pp$5.parseSubscripts = function(base, startPos, startLoc, noCalls, forInit) {
       }
       return element;
     }
-    base = element;
+    base2 = element;
     maybeAsyncArrow = false;
   }
 };
@@ -59938,7 +59938,7 @@ pp$5.shouldParseAsyncArrow = function() {
 pp$5.parseSubscriptAsyncArrow = function(startPos, startLoc, exprList, forInit) {
   return this.parseArrowExpression(this.startNodeAt(startPos, startLoc), exprList, true, forInit);
 };
-pp$5.parseSubscript = function(base, startPos, startLoc, noCalls, maybeAsyncArrow, optionalChained, forInit) {
+pp$5.parseSubscript = function(base2, startPos, startLoc, noCalls, maybeAsyncArrow, optionalChained, forInit) {
   var optionalSupported = this.options.ecmaVersion >= 11;
   var optional2 = optionalSupported && this.eat(types$1.questionDot);
   if (noCalls && optional2) {
@@ -59947,11 +59947,11 @@ pp$5.parseSubscript = function(base, startPos, startLoc, noCalls, maybeAsyncArro
   var computed = this.eat(types$1.bracketL);
   if (computed || optional2 && this.type !== types$1.parenL && this.type !== types$1.backQuote || this.eat(types$1.dot)) {
     var node2 = this.startNodeAt(startPos, startLoc);
-    node2.object = base;
+    node2.object = base2;
     if (computed) {
       node2.property = this.parseExpression();
       this.expect(types$1.bracketR);
-    } else if (this.type === types$1.privateId && base.type !== "Super") {
+    } else if (this.type === types$1.privateId && base2.type !== "Super") {
       node2.property = this.parsePrivateIdent();
     } else {
       node2.property = this.parseIdent(this.options.allowReserved !== "never");
@@ -59960,7 +59960,7 @@ pp$5.parseSubscript = function(base, startPos, startLoc, noCalls, maybeAsyncArro
     if (optionalSupported) {
       node2.optional = optional2;
     }
-    base = this.finishNode(node2, "MemberExpression");
+    base2 = this.finishNode(node2, "MemberExpression");
   } else if (!noCalls && this.eat(types$1.parenL)) {
     var refDestructuringErrors = new DestructuringErrors(), oldYieldPos = this.yieldPos, oldAwaitPos = this.awaitPos, oldAwaitIdentPos = this.awaitIdentPos;
     this.yieldPos = 0;
@@ -59983,22 +59983,22 @@ pp$5.parseSubscript = function(base, startPos, startLoc, noCalls, maybeAsyncArro
     this.awaitPos = oldAwaitPos || this.awaitPos;
     this.awaitIdentPos = oldAwaitIdentPos || this.awaitIdentPos;
     var node$1 = this.startNodeAt(startPos, startLoc);
-    node$1.callee = base;
+    node$1.callee = base2;
     node$1.arguments = exprList;
     if (optionalSupported) {
       node$1.optional = optional2;
     }
-    base = this.finishNode(node$1, "CallExpression");
+    base2 = this.finishNode(node$1, "CallExpression");
   } else if (this.type === types$1.backQuote) {
     if (optional2 || optionalChained) {
       this.raise(this.start, "Optional chaining cannot appear in the tag of tagged template expressions");
     }
     var node$2 = this.startNodeAt(startPos, startLoc);
-    node$2.tag = base;
+    node$2.tag = base2;
     node$2.quasi = this.parseTemplate({ isTagged: true });
-    base = this.finishNode(node$2, "TaggedTemplateExpression");
+    base2 = this.finishNode(node$2, "TaggedTemplateExpression");
   }
-  return base;
+  return base2;
 };
 pp$5.parseExprAtom = function(refDestructuringErrors, forInit, forNew) {
   if (this.type === types$1.slash) {
@@ -60897,9 +60897,9 @@ var ecmaVersion;
 var i;
 var list;
 var pp$1 = Parser.prototype;
-var BranchID = function BranchID2(parent, base) {
+var BranchID = function BranchID2(parent, base2) {
   this.parent = parent;
-  this.base = base || this;
+  this.base = base2 || this;
 };
 BranchID.prototype.separatedFrom = function separatedFrom(alt) {
   for (var self = this; self; self = self.parent) {
@@ -63505,8 +63505,8 @@ function parseWithAcorn(src) {
   return null;
 }
 function parseWithBabel(src, dialect) {
-  const base = dialect === "ts" ? ["typescript"] : dialect === "tsx" ? ["typescript", "jsx"] : ["jsx"];
-  for (const plugins of [[...base, "decorators-legacy"], base]) {
+  const base2 = dialect === "ts" ? ["typescript"] : dialect === "tsx" ? ["typescript", "jsx"] : ["jsx"];
+  for (const plugins of [[...base2, "decorators-legacy"], base2]) {
     try {
       return (0, import_parser.parse)(src, {
         sourceType: "unambiguous",
@@ -63680,8 +63680,8 @@ function unifiedDiff(path, before, after) {
 // web/src/analyzer/revive.ts
 var REWRITABLE = /\.(js|cjs|mjs|jsx|ts|tsx|mts|cts)$/;
 var DECLARATION = /\.d\.[cm]?ts$/;
-var TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
-var TEST_DIR = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\//;
+var TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?|(^|\/)test_[^/]*\.py|_(test|spec)\.(py|go|rb|rs|exs?|php)|[^/]*Tests?\.(java|kt|scala|cs|swift|php|dart))$/;
+var TEST_DIR = /(^|\/)(__tests__|__mocks__|tests?|spec|specs|e2e|fixtures?|testdata|testing|androidTest|src\/test)\//;
 var HINT = /\b(isBoolean|isNull|isNullOrUndefined|isNumber|isString|isSymbol|isUndefined|isFunction|isObject|isPrimitive|isRegExp|isDate|isError|isBuffer|F_OK|R_OK|W_OK|X_OK)\b/;
 function isTestFile(path) {
   return TEST_FILE.test(path) || TEST_DIR.test(path);
@@ -63718,6 +63718,112 @@ function summarizeRevive(r) {
 // reap/src/run.ts
 import { lstat as lstat2, readFile as readFile2, realpath, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
+
+// web/src/analyzer/languages.ts
+var C_LIKE = { line: ["//"], block: [["/*", "*/"]], quotes: ['"', "'"] };
+var LANGUAGES = [
+  { name: "JavaScript", extensions: ["js", "jsx", "mjs", "cjs"], syntax: "js" },
+  { name: "TypeScript", extensions: ["ts", "tsx", "mts", "cts"], syntax: "js" },
+  { name: "Python", extensions: ["py", "pyw"], syntax: { line: ["#"], block: [], quotes: ['"', "'"], triple: true } },
+  { name: "Ruby", extensions: ["rb", "rake", "gemspec"], syntax: { line: ["#"], block: [], quotes: ['"', "'"] } },
+  { name: "Shell", extensions: ["sh", "bash", "zsh"], syntax: { line: ["#"], block: [], quotes: ['"', "'"], spaceBefore: true } },
+  { name: "Go", extensions: ["go"], syntax: { ...C_LIKE, backtick: true } },
+  { name: "Rust", extensions: ["rs"], syntax: { line: ["//"], block: [["/*", "*/"]], quotes: ['"'], nested: true } },
+  { name: "C", extensions: ["c", "h"], syntax: C_LIKE },
+  { name: "C++", extensions: ["cc", "cpp", "cxx", "hpp", "hh", "hxx"], syntax: C_LIKE },
+  { name: "Objective-C", extensions: ["m", "mm"], syntax: C_LIKE },
+  { name: "Java", extensions: ["java"], syntax: { ...C_LIKE, triple: true } },
+  { name: "Kotlin", extensions: ["kt", "kts"], syntax: { ...C_LIKE, triple: true, nested: true } },
+  { name: "Scala", extensions: ["scala"], syntax: { ...C_LIKE, triple: true, nested: true } },
+  { name: "C#", extensions: ["cs"], syntax: C_LIKE },
+  { name: "Swift", extensions: ["swift"], syntax: { ...C_LIKE, triple: true, nested: true } },
+  { name: "Dart", extensions: ["dart"], syntax: { ...C_LIKE, triple: true } },
+  { name: "PHP", extensions: ["php"], syntax: { line: ["//", "#"], block: [["/*", "*/"]], quotes: ['"', "'"], attributeGuard: true } },
+  { name: "Lua", extensions: ["lua"], syntax: { line: ["--"], block: [["--[[", "]]"]], quotes: ['"', "'"] } },
+  { name: "SQL", extensions: ["sql"], syntax: { line: ["--"], block: [["/*", "*/"]], quotes: ["'"] } },
+  { name: "Haskell", extensions: ["hs"], syntax: { line: ["--"], block: [["{-", "-}"]], quotes: ['"'], nested: true } },
+  { name: "Elixir", extensions: ["ex", "exs"], syntax: { line: ["#"], block: [], quotes: ['"', "'"], triple: true } },
+  { name: "R", extensions: ["r"], syntax: { line: ["#"], block: [], quotes: ['"', "'"] } },
+  { name: "Perl", extensions: ["pl", "pm"], syntax: { line: ["#"], block: [], quotes: ['"', "'"] } },
+  { name: "Julia", extensions: ["jl"], syntax: { line: ["#"], block: [["#=", "=#"]], quotes: ['"'], triple: true, nested: true } }
+];
+var BY_EXTENSION = new Map(LANGUAGES.flatMap((l) => l.extensions.map((e) => [e, l])));
+function languageOf(path) {
+  const base2 = path.slice(path.lastIndexOf("/") + 1);
+  const dot = base2.lastIndexOf(".");
+  if (dot <= 0) return null;
+  return BY_EXTENSION.get(base2.slice(dot + 1).toLowerCase()) ?? null;
+}
+var NOT_OURS_DIRS = /(^|\/)(node_modules|vendor|third_party|target|dist|build|out|coverage|venv|\.venv|site-packages|__pycache__|\.next|\.nuxt|\.git|\.cache|\.turbo|Pods|bower_components|generated)\//;
+var GENERATED_FILE = /(\.min\.[cm]?js|\.pb\.go|\.pb\.gw\.go|_pb2(_grpc)?\.py|\.generated\.[a-z]+|\.g\.dart|\.designer\.cs)$/;
+function isCodePath(path) {
+  if (NOT_OURS_DIRS.test(path) || GENERATED_FILE.test(path)) return false;
+  return languageOf(path) !== null;
+}
+function skipString(src, start) {
+  const quote = src[start];
+  let j = start + 1;
+  while (j < src.length) {
+    const ch = src[j];
+    if (ch === "\\") j += 2;
+    else if (ch === quote) return j + 1;
+    else if (ch === "\n") return j;
+    else j++;
+  }
+  return src.length;
+}
+function scanComments(src, syn) {
+  const out = [];
+  const n = src.length;
+  let i2 = 0;
+  while (i2 < n) {
+    let consumed = false;
+    for (const [open2, close] of syn.block) {
+      if (!src.startsWith(open2, i2)) continue;
+      let depth = 1;
+      let j = i2 + open2.length;
+      while (j < n && depth > 0) {
+        if (syn.nested && src.startsWith(open2, j)) {
+          depth++;
+          j += open2.length;
+        } else if (src.startsWith(close, j)) {
+          depth--;
+          j += close.length;
+        } else j++;
+      }
+      out.push({ text: src.slice(i2 + open2.length, depth === 0 ? j - close.length : j), offset: i2 + open2.length });
+      i2 = j;
+      consumed = true;
+      break;
+    }
+    if (consumed) continue;
+    for (const marker of syn.line) {
+      if (!src.startsWith(marker, i2)) continue;
+      if (syn.spaceBefore && i2 > 0 && !/\s/.test(src[i2 - 1])) continue;
+      if (syn.attributeGuard && marker === "#" && src[i2 + 1] === "[") continue;
+      let e = i2 + marker.length;
+      while (e < n && src[e] !== "\n") e++;
+      out.push({ text: src.slice(i2 + marker.length, e), offset: i2 + marker.length });
+      i2 = e;
+      consumed = true;
+      break;
+    }
+    if (consumed) continue;
+    const c = src[i2];
+    if (syn.triple && (src.startsWith('"""', i2) || src.startsWith("'''", i2))) {
+      const end = src.indexOf(src.slice(i2, i2 + 3), i2 + 3);
+      i2 = end < 0 ? n : end + 3;
+    } else if (syn.quotes.includes(c)) {
+      i2 = skipString(src, i2);
+    } else if (syn.backtick && c === "`") {
+      const end = src.indexOf("`", i2 + 1);
+      i2 = end < 0 ? n : end + 1;
+    } else {
+      i2++;
+    }
+  }
+  return out;
+}
 
 // web/src/analyzer/tokenizer.ts
 var REGEX_AFTER_KEYWORD = /* @__PURE__ */ new Set(["return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do", "instanceof", "yield", "await"]);
@@ -63887,8 +63993,7 @@ function countLines(text2) {
 }
 var MARKER = /\b(TODO|FIXME|HACK)\b/;
 var MAX_TEXT = 140;
-function findMarkers(source) {
-  const { comments } = tokenize(source);
+function markersOf(source, comments) {
   const out = [];
   for (const c of comments) {
     let offset2 = c.offset;
@@ -63897,13 +64002,18 @@ function findMarkers(source) {
       if (m) {
         let line = 1;
         for (let i2 = 0; i2 < offset2 && i2 < source.length; i2++) if (source.charCodeAt(i2) === 10) line++;
-        const text2 = raw.replace(/^[\s*/]+/, "").trim();
+        const text2 = raw.replace(/^[\s*/#-]+/, "").trim();
         out.push({ tag: m[1], line, text: text2.length > MAX_TEXT ? `${text2.slice(0, MAX_TEXT - 1)}\u2026` : text2 });
       }
       offset2 += raw.length + 1;
     }
   }
   return out;
+}
+function findMarkersIn(path, source) {
+  const lang = languageOf(path);
+  if (!lang) return [];
+  return markersOf(source, lang.syntax === "js" ? tokenize(source).comments : scanComments(source, lang.syntax));
 }
 var DAY_MS = 864e5;
 function ageInDays(then, now) {
@@ -63921,13 +64031,33 @@ function shellQuote(value) {
 function removeFileCommand(path) {
   return { command: `git rm -- ${shellQuote(path)}`, note: "Removes the file from the working tree and the index. Review the file and run your tests first." };
 }
-function vulnerableDependencyCommand(name) {
-  return {
-    command: `npm uninstall ${shellQuote(name)}`,
-    note: "Removes the package. Use this if nothing needs it any more.",
-    altCommand: `npm install ${shellQuote(`${name}@latest`)}`,
-    altNote: "Or update it to the latest release, which may carry a fix."
-  };
+function vulnerableDependencyCommand(name, ecosystem = "npm") {
+  const n = shellQuote(name);
+  const remove = "Removes the package. Use this if nothing needs it any more.";
+  const update = "Or update it to the latest release, which may carry a fix.";
+  switch (ecosystem) {
+    case "PyPI":
+      return { command: `pip uninstall ${n}`, note: remove, altCommand: `pip install --upgrade ${n}`, altNote: update };
+    case "crates.io":
+      return { command: `cargo remove ${n}`, note: remove, altCommand: `cargo update -p ${n}`, altNote: update };
+    case "Go":
+      return { command: `go get ${shellQuote(`${name}@none`)}`, note: "Removes the requirement from go.mod. Use this if nothing needs it any more.", altCommand: `go get -u ${n}`, altNote: update };
+    case "RubyGems":
+      return { command: `bundle remove ${n}`, note: remove, altCommand: `bundle update ${n}`, altNote: update };
+    case "Packagist":
+      return { command: `composer remove ${n}`, note: remove, altCommand: `composer update ${n}`, altNote: update };
+    case "Maven": {
+      const [group, artifact] = name.split(":");
+      return {
+        command: `mvn dependency:tree ${shellQuote(`-Dincludes=${name}`)}`,
+        note: `Shows what brings ${group}:${artifact} in. Then raise its version in pom.xml, or remove it.`,
+        altCommand: `mvn versions:use-latest-versions ${shellQuote(`-Dincludes=${name}`)}`,
+        altNote: "Or let the versions plugin raise it to the latest release."
+      };
+    }
+    default:
+      return { command: `npm uninstall ${n}`, note: remove, altCommand: `npm install ${shellQuote(`${name}@latest`)}`, altNote: update };
+  }
 }
 function oversizedFileCommand(path) {
   return { command: `wc -l ${shellQuote(path)}`, note: "Prints the current line count. Splitting a large file by responsibility is a manual job." };
@@ -63983,11 +64113,11 @@ function readDependencies(pkgText, lockText) {
       if (!isPackageName(name) || typeof range !== "string" || out.has(name)) continue;
       const exact = locked.get(name);
       if (exact) {
-        out.set(name, { name, version: exact, locked: true });
+        out.set(name, { ecosystem: "npm", name, version: exact, locked: true });
         continue;
       }
       const guess = minVersion(range);
-      if (guess) out.set(name, { name, version: guess, locked: false });
+      if (guess) out.set(name, { ecosystem: "npm", name, version: guess, locked: false });
     }
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -64050,8 +64180,8 @@ function dirname(path) {
 function basename(path) {
   return path.slice(path.lastIndexOf("/") + 1);
 }
-function joinPath(base, rel) {
-  const out = base === "" ? [] : base.split("/");
+function joinPath(base2, rel) {
+  const out = base2 === "" ? [] : base2.split("/");
   for (const part of rel.split("/")) {
     if (part === "" || part === ".") continue;
     if (part === "..") {
@@ -64063,16 +64193,16 @@ function joinPath(base, rel) {
   }
   return out.join("/");
 }
-function tryFile(base, files) {
-  if (files.has(base)) return base;
-  for (const ext2 of SOURCE_EXTENSIONS) if (files.has(base + ext2)) return base + ext2;
-  const dot = base.lastIndexOf(".");
-  const ext = dot < 0 ? "" : base.slice(dot);
+function tryFile(base2, files) {
+  if (files.has(base2)) return base2;
+  for (const ext2 of SOURCE_EXTENSIONS) if (files.has(base2 + ext2)) return base2 + ext2;
+  const dot = base2.lastIndexOf(".");
+  const ext = dot < 0 ? "" : base2.slice(dot);
   const swaps = JS_TO_TS[ext];
   if (swaps) {
-    for (const s of swaps) if (files.has(base.slice(0, dot) + s)) return base.slice(0, dot) + s;
+    for (const s of swaps) if (files.has(base2.slice(0, dot) + s)) return base2.slice(0, dot) + s;
   }
-  for (const e of SOURCE_EXTENSIONS) if (files.has(`${base}/index${e}`)) return `${base}/index${e}`;
+  for (const e of SOURCE_EXTENSIONS) if (files.has(`${base2}/index${e}`)) return `${base2}/index${e}`;
   return null;
 }
 function resolveImport(from, specifier, ctx) {
@@ -64261,6 +64391,169 @@ function findEntryPointsMulti(sourcePaths, packageJsons, packageDirs) {
   return entries;
 }
 
+// web/src/analyzer/manifests.ts
+var NAME_PATTERN = {
+  npm: /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/,
+  PyPI: /^[A-Za-z0-9][A-Za-z0-9._-]*$/,
+  "crates.io": /^[A-Za-z0-9_-]+$/,
+  Go: /^[A-Za-z0-9._~/-]+$/,
+  RubyGems: /^[A-Za-z0-9_.-]+$/,
+  Packagist: /^[a-z0-9_.-]+\/[a-z0-9_.-]+$/,
+  Maven: /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$/
+};
+var VERSION = /^[0-9][A-Za-z0-9.+_~!-]*$/;
+function make(ecosystem, name, version3, source, locked) {
+  if (name.length > 214 || !NAME_PATTERN[ecosystem].test(name) || !VERSION.test(version3)) return null;
+  return { ecosystem, name, version: version3, locked, source };
+}
+var pythonName = (n) => n.toLowerCase().replace(/[-_.]+/g, "-");
+function requirements(path, text2) {
+  const out = [];
+  for (const raw of text2.split("\n")) {
+    let line = raw.replace(/(^|\s)#.*$/, "").trim();
+    if (line === "" || line.startsWith("-") || line.includes("://") || line.includes(" @ ")) continue;
+    line = line.split(";")[0].replace(/\s+--\S+.*$/, "").trim();
+    const m = /^([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?\s*===?\s*([0-9][A-Za-z0-9.!+_-]*)$/.exec(line);
+    const d = m ? make("PyPI", pythonName(m[1]), m[3], path, true) : null;
+    if (d) out.push(d);
+  }
+  return out;
+}
+function poetryLock(path, text2) {
+  const out = [];
+  for (const m of text2.matchAll(/\[\[package\]\]\s*\nname = "([^"]+)"\s*\nversion = "([^"]+)"/g)) {
+    const d = make("PyPI", pythonName(m[1]), m[2], path, true);
+    if (d) out.push(d);
+  }
+  return out;
+}
+function jsonObject(text2) {
+  try {
+    const v = JSON.parse(text2);
+    return v !== null && typeof v === "object" && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function pipfileLock(path, text2) {
+  const json3 = jsonObject(text2);
+  const out = [];
+  if (!json3) return out;
+  for (const section of ["default", "develop"]) {
+    const block = json3[section];
+    if (!block || typeof block !== "object") continue;
+    for (const [name, info] of Object.entries(block)) {
+      const m = typeof info?.version === "string" ? /^===?\s*(.+)$/.exec(info.version) : null;
+      const d = m ? make("PyPI", pythonName(name), m[1], path, true) : null;
+      if (d) out.push(d);
+    }
+  }
+  return out;
+}
+function cargoLock(path, text2) {
+  const out = [];
+  for (const m of text2.matchAll(/\[\[package\]\]\s*\nname = "([^"]+)"\s*\nversion = "([^"]+)"(?:\s*\nsource = "([^"]+)")?/g)) {
+    if (!m[3]?.startsWith("registry+")) continue;
+    const d = make("crates.io", m[1], m[2], path, true);
+    if (d) out.push(d);
+  }
+  return out;
+}
+function goMod(path, text2) {
+  const out = [];
+  let inBlock = false;
+  for (const raw of text2.split("\n")) {
+    const line = raw.replace(/\/\/.*$/, "").trim();
+    if (line === "") continue;
+    let body = null;
+    if (inBlock) {
+      if (line === ")") inBlock = false;
+      else body = line;
+    } else if (/^require\s*\($/.test(line)) inBlock = true;
+    else if (line.startsWith("require ")) body = line.slice("require ".length).trim();
+    if (body === null) continue;
+    const m = /^(\S+)\s+v(\S+)$/.exec(body);
+    const d = m ? make("Go", m[1], m[2], path, true) : null;
+    if (d) out.push(d);
+  }
+  return out;
+}
+function gemfileLock(path, text2) {
+  const out = [];
+  let inSpecs = false;
+  for (const line of text2.split("\n")) {
+    if (/^\S/.test(line)) inSpecs = false;
+    if (/^ {2}specs:\s*$/.test(line)) {
+      inSpecs = true;
+      continue;
+    }
+    if (!inSpecs) continue;
+    const m = /^ {4}([A-Za-z0-9_.-]+) \((\d[A-Za-z0-9.]*)(?:-[^)]*)?\)\s*$/.exec(line);
+    const d = m ? make("RubyGems", m[1], m[2], path, true) : null;
+    if (d) out.push(d);
+  }
+  return out;
+}
+function composerLock(path, text2) {
+  const json3 = jsonObject(text2);
+  const out = [];
+  if (!json3) return out;
+  for (const section of ["packages", "packages-dev"]) {
+    const list2 = json3[section];
+    if (!Array.isArray(list2)) continue;
+    for (const p of list2) {
+      if (typeof p?.name !== "string" || typeof p.version !== "string") continue;
+      const d = make("Packagist", p.name, p.version.replace(/^v/, ""), path, true);
+      if (d) out.push(d);
+    }
+  }
+  return out;
+}
+function pomXml(path, text2) {
+  const out = [];
+  for (const m of text2.matchAll(/<dependency>([\s\S]*?)<\/dependency>/g)) {
+    const body = m[1];
+    const tag = (t) => new RegExp(`<${t}>\\s*([^<$]+?)\\s*</${t}>`).exec(body)?.[1] ?? null;
+    const group = tag("groupId");
+    const artifact = tag("artifactId");
+    const version3 = tag("version");
+    const d = group && artifact && version3 ? make("Maven", `${group}:${artifact}`, version3, path, true) : null;
+    if (d) out.push(d);
+  }
+  return out;
+}
+var BY_NAME = {
+  "poetry.lock": poetryLock,
+  "Pipfile.lock": pipfileLock,
+  "Cargo.lock": cargoLock,
+  "go.mod": goMod,
+  "Gemfile.lock": gemfileLock,
+  "composer.lock": composerLock,
+  "pom.xml": pomXml
+};
+var base = (path) => path.slice(path.lastIndexOf("/") + 1);
+function isManifestPath(path) {
+  if (/(^|\/)(node_modules|vendor|third_party|\.venv|venv|target|dist|build)\//.test(path)) return false;
+  const name = base(path);
+  return name in BY_NAME || /^(dev-|test-)?requirements([-_.][A-Za-z0-9_.-]*)?\.txt$/.test(name) || /(^|\/)requirements\/[A-Za-z0-9_.-]+\.txt$/.test(path);
+}
+function parseManifest(path, text2) {
+  const name = base(path);
+  const parse6 = BY_NAME[name];
+  if (parse6) return parse6(path, text2);
+  return isManifestPath(path) ? requirements(path, text2) : [];
+}
+function readManifests(files) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const path of [...files.keys()].sort()) {
+    for (const d of parseManifest(path, files.get(path))) {
+      const key = `${d.ecosystem}\0${d.name}\0${d.version}`;
+      if (!seen.has(key)) seen.set(key, d);
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.ecosystem.localeCompare(b.ecosystem) || a.name.localeCompare(b.name));
+}
+
 // web/src/analyzer/osv.ts
 var BATCH_URL = "https://api.osv.dev/v1/querybatch";
 var VULN_URL = "https://api.osv.dev/v1/vulns/";
@@ -64275,7 +64568,7 @@ async function findVulnerable(deps, fetchFn, signal) {
   const hits = [];
   for (let i2 = 0; i2 < deps.length; i2 += CHUNK) {
     const chunk = deps.slice(i2, i2 + CHUNK);
-    const body = { queries: chunk.map((d) => ({ package: { name: d.name, ecosystem: "npm" }, version: d.version })) };
+    const body = { queries: chunk.map((d) => ({ package: { name: d.name, ecosystem: d.ecosystem }, version: d.version })) };
     const res = await fetchFn(BATCH_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
     const data2 = await json2(res);
     chunk.forEach((dependency, k) => {
@@ -64315,8 +64608,8 @@ var KIND_LABEL = {
 var KIND_ORDER = ["unused-file", "vulnerable-dependency", "oversized-file", "old-comment"];
 
 // web/src/analyzer/analyze.ts
-function toFinding(base, c) {
-  return { ...base, command: c.command, commandNote: c.note, ...c.altCommand ? { altCommand: c.altCommand, altCommandNote: c.altNote ?? "" } : {} };
+function toFinding(base2, c) {
+  return { ...base2, command: c.command, commandNote: c.note, ...c.altCommand ? { altCommand: c.altCommand, altCommandNote: c.altNote ?? "" } : {} };
 }
 function sortFindings(findings) {
   return [...findings].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.path ?? a.title).localeCompare(b.path ?? b.title) || (a.line ?? 0) - (b.line ?? 0));
@@ -64326,9 +64619,18 @@ async function analyze(snap, opts) {
   const notes = [];
   const findings = [];
   const progress = opts.onProgress ?? (() => void 0);
-  const sources = new Map([...snap.sources].filter(([p]) => isSourcePath(p)));
-  if (sources.size === 0 && snap.skippedFiles === 0) {
-    notes.push(`No JavaScript or TypeScript files were found among the ${snap.paths.length} files of this repository, so there was nothing to read. Reap reads .js, .jsx, .ts, .tsx, .mjs and .cjs files and npm dependencies. A repository in another language is not supported, and an empty result here does not mean that it is clean.`);
+  const allSources = new Map([...snap.sources].filter(([p]) => isSourcePath(p) || isCodePath(p)));
+  const sources = new Map([...allSources].filter(([p]) => isSourcePath(p)));
+  const languages = {};
+  for (const p of allSources.keys()) {
+    const name = languageOf(p)?.name;
+    if (name) languages[name] = (languages[name] ?? 0) + 1;
+  }
+  const manifestDeps = readManifests(snap.manifests ?? /* @__PURE__ */ new Map());
+  if (allSources.size === 0 && snap.skippedFiles === 0 && manifestDeps.length === 0 && snap.packageJson === void 0) {
+    notes.push(`No source files in a language that Reap reads were found among the ${snap.paths.length} files of this repository, so there was nothing to read. Reap reads JavaScript, TypeScript, Python, Ruby, Go, Rust, Java, Kotlin, C, C++, C#, PHP, Swift and a few more, and the dependencies in package.json, requirements.txt, Cargo.lock, go.mod, Gemfile.lock, composer.lock and pom.xml. An empty result here does not mean that the repository is clean.`);
+  } else if (allSources.size > sources.size) {
+    notes.push(`Unused files are found only in JavaScript and TypeScript, which have imports that can be followed. The ${allSources.size - sources.size} files in other languages were checked for long files and old comments only.`);
   }
   progress({ step: "Following imports" });
   const allPaths = new Set(snap.paths);
@@ -64352,7 +64654,7 @@ async function analyze(snap, opts) {
       )
     );
   }
-  for (const [path, text2] of sources) {
+  for (const [path, text2] of allSources) {
     if (isTestFile(path)) continue;
     const lines = countLines(text2);
     if (lines > MAX_LINES) {
@@ -64361,7 +64663,7 @@ async function analyze(snap, opts) {
       );
     }
   }
-  const deps = readDependencies(snap.packageJson, snap.lockfile);
+  const deps = [...readDependencies(snap.packageJson, snap.lockfile), ...manifestDeps];
   if (deps.length > 0) {
     progress({ step: "Checking dependencies against OSV.dev", total: deps.length });
     try {
@@ -64370,17 +64672,17 @@ async function analyze(snap, opts) {
         const { dependency: d } = v;
         const shown = v.details.map((x) => `${x.id}${x.severity ? ` (${x.severity.toLowerCase()})` : ""}${x.summary ? `: ${x.summary}` : ""}`).join("; ");
         const more = v.ids.length > v.details.length ? ` and ${v.ids.length - v.details.length} more` : "";
-        const guess = d.locked ? "" : " The version was taken from the range in package.json because no lockfile was found, so check it.";
+        const guess = d.locked || d.ecosystem !== "npm" ? "" : " The version was taken from the range in package.json because no lockfile was found, so check it.";
         findings.push(
           toFinding(
             {
-              id: `vulnerable-dependency:${d.name}`,
+              id: `vulnerable-dependency:${d.ecosystem}:${d.name}`,
               kind: "vulnerable-dependency",
               title: `${d.name}@${d.version}`,
               path: null,
               reason: `${v.ids.length} known ${v.ids.length === 1 ? "advisory" : "advisories"} for this version: ${shown || v.ids.join(", ")}${more}.${guess}`
             },
-            vulnerableDependencyCommand(d.name)
+            vulnerableDependencyCommand(d.name, d.ecosystem)
           )
         );
       }
@@ -64390,7 +64692,7 @@ async function analyze(snap, opts) {
     }
   }
   progress({ step: "Reading comments" });
-  const withMarkers = [...sources].map(([path, text2]) => ({ path, markers: findMarkers(text2) })).filter((f) => f.markers.length > 0).sort((a, b) => b.markers.length - a.markers.length || a.path.localeCompare(b.path));
+  const withMarkers = [...allSources].map(([path, text2]) => ({ path, markers: findMarkersIn(path, text2) })).filter((f) => f.markers.length > 0).sort((a, b) => b.markers.length - a.markers.length || a.path.localeCompare(b.path));
   const lookups = opts.maxDateLookups ?? 20;
   let undated = 0;
   let looked = 0;
@@ -64429,7 +64731,7 @@ async function analyze(snap, opts) {
   return {
     repo: snap.name,
     findings: sortFindings(findings),
-    stats: { treeFiles: snap.paths.length, sourceFiles: sources.size, skippedFiles: snap.skippedFiles, dependencies: deps.length, undatedComments: undated },
+    stats: { treeFiles: snap.paths.length, sourceFiles: allSources.size, skippedFiles: snap.skippedFiles, dependencies: deps.length, undatedComments: undated, languages },
     notes
   };
 }
@@ -64518,7 +64820,7 @@ async function readLocalSnapshot(dir) {
   if (!info.isDirectory()) throw new LocalError(`${JSON.stringify(dir)} is not a folder.`);
   const fromGit = await gitFiles(dir);
   const paths = (fromGit ?? await walk2(dir)).filter(isInsidePath);
-  const candidates = paths.filter(isSourcePath);
+  const candidates = paths.filter((p) => isSourcePath(p) || isCodePath(p));
   candidates.sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
   const chosen = candidates.slice(0, LOCAL_LIMITS.maxSourceFiles);
   let skipped = candidates.length - chosen.length;
@@ -64537,6 +64839,15 @@ async function readLocalSnapshot(dir) {
     }
     return out;
   };
+  const readManifests2 = async () => {
+    const out = /* @__PURE__ */ new Map();
+    const found = paths.filter(isManifestPath).sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b)).slice(0, LOCAL_LIMITS.maxNestedConfigs);
+    for (const p of found) {
+      const text2 = await readIfSmall(dir, p, LOCAL_LIMITS.maxLockfileBytes);
+      if (text2 !== void 0) out.set(p, text2);
+    }
+    return out;
+  };
   const useGit = fromGit !== null;
   return {
     name: dir.split("/").filter(Boolean).pop() ?? dir,
@@ -64545,6 +64856,7 @@ async function readLocalSnapshot(dir) {
     packageJson: await readIfSmall(dir, "package.json", LOCAL_LIMITS.maxFileBytes),
     lockfile: await readIfSmall(dir, "package-lock.json", LOCAL_LIMITS.maxLockfileBytes),
     tsconfig: await readIfSmall(dir, "tsconfig.json", LOCAL_LIMITS.maxFileBytes),
+    manifests: await readManifests2(),
     packageJsons: await readNested("package.json"),
     tsconfigs: await readNested("tsconfig.json"),
     skippedFiles: skipped,

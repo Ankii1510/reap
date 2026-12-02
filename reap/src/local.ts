@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { RepoSnapshot } from '../../web/src/analyzer/analyze';
 import { isSourcePath } from '../../web/src/analyzer/graph';
+import { isCodePath } from '../../web/src/analyzer/languages';
+import { isManifestPath } from '../../web/src/analyzer/manifests';
 
 const exec = promisify(execFile);
 
@@ -68,7 +70,7 @@ export async function readLocalSnapshot(dir: string): Promise<RepoSnapshot> {
   const fromGit = await gitFiles(dir);
   const paths = (fromGit ?? (await walk(dir))).filter(isInsidePath);
 
-  const candidates = paths.filter(isSourcePath);
+  const candidates = paths.filter((p) => isSourcePath(p) || isCodePath(p));
   candidates.sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
   const chosen = candidates.slice(0, LOCAL_LIMITS.maxSourceFiles);
   let skipped = candidates.length - chosen.length;
@@ -94,6 +96,16 @@ export async function readLocalSnapshot(dir: string): Promise<RepoSnapshot> {
     return out;
   };
 
+  const readManifests = async (): Promise<Map<string, string>> => {
+    const out = new Map<string, string>();
+    const found = paths.filter(isManifestPath).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b)).slice(0, LOCAL_LIMITS.maxNestedConfigs);
+    for (const p of found) {
+      const text = await readIfSmall(dir, p, LOCAL_LIMITS.maxLockfileBytes);
+      if (text !== undefined) out.set(p, text);
+    }
+    return out;
+  };
+
   const useGit = fromGit !== null;
   return {
     name: dir.split('/').filter(Boolean).pop() ?? dir,
@@ -102,6 +114,7 @@ export async function readLocalSnapshot(dir: string): Promise<RepoSnapshot> {
     packageJson: await readIfSmall(dir, 'package.json', LOCAL_LIMITS.maxFileBytes),
     lockfile: await readIfSmall(dir, 'package-lock.json', LOCAL_LIMITS.maxLockfileBytes),
     tsconfig: await readIfSmall(dir, 'tsconfig.json', LOCAL_LIMITS.maxFileBytes),
+    manifests: await readManifests(),
     packageJsons: await readNested('package.json'),
     tsconfigs: await readNested('tsconfig.json'),
     skippedFiles: skipped,

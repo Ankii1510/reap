@@ -52,3 +52,6 @@ Used for properties that unit tests tend to miss:
 
 ## Numbers
 Worker: 203 tests run, 27 more need Docker. Web: 89. Reap: 36 (CLI, MCP server, skill, plugin).
+
+## Multi-language Scan (added after the first release)
+Scan now reads 24 languages for long files and old comments, and dependency files for npm, PyPI, crates.io, Go, RubyGems, Packagist and Maven. Checked by hand on `psf/requests` and `BurntSushi/ripgrep` with the CLI, and against live OSV.dev answers for old Python, Go, Ruby, PHP and Java packages. Unused-file detection stays JavaScript and TypeScript only.

@@ -95,7 +95,7 @@ export function ReapApp() {
           </button>
         </div>
         <p id={hintId} className="text-sm text-muted">
-          JavaScript and TypeScript repositories. The scan runs in your browser and nothing is uploaded to this site.
+          Public repositories in JavaScript, TypeScript, Python, Ruby, Go, Rust, Java and more. The scan runs in your browser and nothing is uploaded to this site.
         </p>
         <details className="text-sm text-muted">
           <summary className="cursor-pointer text-text">Options</summary>
@@ -145,7 +145,7 @@ export function ReapApp() {
 function Results({ result, sources, selected, onSelect, headingRef }: { result: ScanResult; sources: ReadonlyMap<string, string>; selected: Finding | null; onSelect: (f: Finding | null) => void; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const counts = KIND_ORDER.map((k) => ({ kind: k, n: result.findings.filter((f) => f.kind === k).length }));
   // A repository with no JavaScript or TypeScript has nothing to scan. Say that, instead of showing an empty map as if it were clean.
-  if (result.stats.sourceFiles === 0 && result.stats.skippedFiles === 0) {
+  if (result.stats.sourceFiles === 0 && result.stats.skippedFiles === 0 && result.stats.dependencies === 0) {
     return (
       <section aria-labelledby="results-title" className="space-y-5">
         <h2 id="results-title" ref={headingRef} tabIndex={-1} className="font-display text-2xl text-text outline-none [overflow-wrap:anywhere]">
@@ -154,9 +154,9 @@ function Results({ result, sources, selected, onSelect, headingRef }: { result: 
         <div role="status" className="necro-pop rounded-2xl border-2 border-warn bg-surface p-5 text-text">
           <p className="font-display text-xl">Nothing to read here.</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Reap found no JavaScript or TypeScript files among the {result.stats.treeFiles} files of this repository. It reads <code className="font-mono text-text">.js</code>, <code className="font-mono text-text">.jsx</code>,{' '}
-            <code className="font-mono text-text">.ts</code>, <code className="font-mono text-text">.tsx</code>, <code className="font-mono text-text">.mjs</code> and <code className="font-mono text-text">.cjs</code> files and npm dependencies, so a repository written in
-            another language (Python, Rust, Go, Java and so on) cannot be scanned. This is not a sign that the repository is clean. Try a JavaScript or TypeScript repository, or one of the samples above.
+            Reap found no source files in a language it reads among the {result.stats.treeFiles} files of this repository, and no dependency file. It reads JavaScript, TypeScript, Python, Ruby, Go, Rust, Java, Kotlin, C, C++, C#, PHP, Swift and a few more languages, and the
+            dependencies in <code className="font-mono text-text">package.json</code>, <code className="font-mono text-text">requirements.txt</code>, <code className="font-mono text-text">Cargo.lock</code>, <code className="font-mono text-text">go.mod</code>,{' '}
+            <code className="font-mono text-text">Gemfile.lock</code>, <code className="font-mono text-text">composer.lock</code> and <code className="font-mono text-text">pom.xml</code>. This is not a sign that the repository is clean. Try another repository, or one of the samples above.
           </p>
         </div>
       </section>
@@ -181,7 +181,8 @@ function Results({ result, sources, selected, onSelect, headingRef }: { result: 
             ))}
           </ul>
           <p className="mt-2 text-sm text-muted">
-            Read {result.stats.sourceFiles} source files of {result.stats.treeFiles}, checked {result.stats.dependencies} dependencies.
+            Read {result.stats.sourceFiles} source files of {result.stats.treeFiles}
+            {Object.keys(result.stats.languages).length > 0 ? ` (${Object.entries(result.stats.languages).sort(([, a], [, b]) => b - a).slice(0, 4).map(([name, n]) => `${name} ${n}`).join(', ')})` : ''}, checked {result.stats.dependencies} dependencies.
           </p>
         </div>
         <button type="button" onClick={() => download('reap-checklist.md', toChecklist(result))} className="rounded-xl bg-ember px-5 py-2.5 font-semibold text-ink hover:brightness-110">

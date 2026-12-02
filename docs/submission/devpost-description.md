@@ -2,7 +2,7 @@
 
 **Project name:** Reap
 **Category:** Resurrection
-**One line:** Find what is dead in a JavaScript repository, draw it as a graveyard, and bring removed Node.js APIs back to life with a patch you can check.
+**One line:** Find what is dead in a repository (JavaScript, TypeScript, Python, Ruby, Go, Rust, Java and more), draw it as a graveyard, and bring removed Node.js APIs back to life with a patch you can check.
 
 ## Inspiration
 Every old project is a small graveyard. Files nobody imports, packages with known holes, 900-line files, TODOs from 2019. And the abandoned npm libraries that stopped working when Node.js removed `util.isString`. We wanted one place that shows the dead weight, and a way to revive what is worth keeping that does not ask you to trust a model.
@@ -40,4 +40,4 @@ TypeScript, Next.js, React, Tailwind CSS, acorn, Babel parser, Docker, GitHub RE
 - Video: (YouTube link, added when uploaded)
 
 ## Notes for judges (do not need a login)
-Open `/reap`, click `haunted-express`, click a zombie, scroll to Revive. Or paste any public JavaScript repository URL. Verify needs Docker, so the home page explains how to run it with the skill.
+Open `/reap`, click `haunted-express`, click a zombie, scroll to Revive. Or paste any public repository URL. Verify needs Docker, so the home page explains how to run it with the skill.

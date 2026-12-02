@@ -264,8 +264,8 @@ describe('dependencies', () => {
     const pkg = JSON.stringify({ dependencies: { a: '^1.0.0', b: 'latest' }, devDependencies: { c: '~2.1.0' } });
     const lock = JSON.stringify({ packages: { '': {}, 'node_modules/a': { version: '1.4.2' }, 'node_modules/a/node_modules/z': { version: '9.9.9' } } });
     expect(readDependencies(pkg, lock)).toEqual([
-      { name: 'a', version: '1.4.2', locked: true },
-      { name: 'c', version: '2.1.0', locked: false },
+      { ecosystem: 'npm', name: 'a', version: '1.4.2', locked: true },
+      { ecosystem: 'npm', name: 'c', version: '2.1.0', locked: false },
     ]);
   });
 
@@ -399,10 +399,10 @@ describe('repositories with several packages', () => {
   });
 });
 
-describe('repositories without JavaScript or TypeScript', () => {
+describe('repositories without any source file that Reap reads', () => {
   const snap = (extra: Partial<Parameters<typeof analyze>[0]> = {}) => ({
     name: 'other/python',
-    paths: ['setup.py', 'src/app.py', 'README.md', 'tests/test_app.py'],
+    paths: ['README.md', 'LICENSE', 'docs/index.html', 'Makefile'],
     sources: new Map<string, string>(),
     skippedFiles: 0,
     lastChanged: () => Promise.resolve(null),
@@ -414,18 +414,18 @@ describe('repositories without JavaScript or TypeScript', () => {
     expect(r.findings).toEqual([]);
     expect(r.stats.sourceFiles).toBe(0);
     expect(r.notes).toHaveLength(1);
-    expect(r.notes[0]).toMatch(/No JavaScript or TypeScript files were found among the 4 files/);
-    expect(r.notes[0]).toMatch(/does not mean that it is clean/);
+    expect(r.notes[0]).toMatch(/No source files in a language that Reap reads were found among the 4 files/);
+    expect(r.notes[0]).toMatch(/does not mean that the repository is clean/);
   });
 
   it('does not say it when the JavaScript files were only too large to read', async () => {
     const r = await analyze(snap({ skippedFiles: 3 }), { fetch: noNetwork });
-    expect(r.notes.join(' ')).not.toMatch(/No JavaScript or TypeScript files/);
+    expect(r.notes.join(' ')).not.toMatch(/No source files in a language/);
     expect(r.notes.join(' ')).toMatch(/too large or too many/);
   });
 
   it('does not say it for a repository that has JavaScript', async () => {
     const r = await analyze(snap({ sources: new Map([['a.js', 'x\n']]), paths: ['a.js'] }), { fetch: noNetwork });
-    expect(r.notes.join(' ')).not.toMatch(/No JavaScript or TypeScript files/);
+    expect(r.notes.join(' ')).not.toMatch(/No source files in a language/);
   });
 });

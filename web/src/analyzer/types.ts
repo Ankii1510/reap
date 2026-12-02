@@ -41,6 +41,8 @@ export interface ScanStats {
   dependencies: number;
   /** Comments with a marker whose age could not be found. */
   undatedComments: number;
+  /** Source files that were read, by language, for example `{ Python: 120, Shell: 4 }`. */
+  languages: Record<string, number>;
 }
 
 export interface ScanResult {

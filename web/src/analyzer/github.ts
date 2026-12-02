@@ -1,4 +1,6 @@
 import { isSourcePath } from './graph';
+import { isCodePath } from './languages';
+import { isManifestPath } from './manifests';
 import type { RepoSnapshot } from './analyze';
 import type { FetchLike } from './osv';
 import type { Progress } from './types';
@@ -25,6 +27,7 @@ export const LIMITS = {
   maxLockfileBytes: 3_000_000,
   concurrency: 8,
   maxNestedConfigs: 25,
+  maxManifests: 30,
 } as const;
 
 const SEGMENT = /^[A-Za-z0-9_.-]+$/;
@@ -118,7 +121,7 @@ export async function fetchSnapshot(ref: RepoRef, opts: GitHubOptions): Promise<
   const entries = (tree.tree ?? []).filter((e) => e.type === 'blob');
   const paths = entries.map((e) => e.path);
 
-  const candidates = entries.filter((e) => isSourcePath(e.path));
+  const candidates = entries.filter((e) => isSourcePath(e.path) || isCodePath(e.path));
   const readable = candidates.filter((e) => (e.size ?? 0) <= LIMITS.maxFileBytes);
   // Prefer files near the top of the tree, which are usually the application's own code.
   readable.sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path));
@@ -164,6 +167,11 @@ export async function fetchSnapshot(ref: RepoRef, opts: GitHubOptions): Promise<
   };
   const [packageJsons, tsconfigs] = await Promise.all([readNested('package.json'), readNested('tsconfig.json')]);
 
+  // Dependency files of other ecosystems: requirements.txt, Cargo.lock, go.mod, Gemfile.lock, composer.lock, pom.xml and so on.
+  const manifestPaths = paths.filter(isManifestPath).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b)).slice(0, LIMITS.maxManifests);
+  const manifests = new Map<string, string>();
+  for (const [p, text] of await mapPool(manifestPaths, LIMITS.concurrency, async (p) => [p, await rootFile(p, LIMITS.maxLockfileBytes)] as const)) if (text !== null) manifests.set(p, text);
+
   return {
     name: meta.full_name ?? `${ref.owner}/${ref.repo}`,
     paths,
@@ -173,6 +181,7 @@ export async function fetchSnapshot(ref: RepoRef, opts: GitHubOptions): Promise<
     tsconfig: tsconfig ?? undefined,
     packageJsons,
     tsconfigs,
+    manifests,
     skippedFiles: skipped,
     async lastChanged(path: string): Promise<Date | null> {
       const res = await api(`/repos/${ref.owner}/${ref.repo}/commits?path=${encodeURIComponent(path)}&per_page=1&sha=${encodeURIComponent(branch)}`);
