@@ -1,24 +1,24 @@
 ---
-name: necromancer
+name: reap-verify
 description: Revive an abandoned npm library so it works on modern Node.js, and prove that its behavior did not change. Use when asked to revive, repair, resurrect or modernize a dead, unmaintained or old JavaScript or Node.js library, when its tests fail on a new Node version (for example "util.isString is not a function"), or when a repair must be checked against the original code. Works with any agent that can run shell commands. Needs no API key and no Docker.
 license: MIT
 compatibility: Needs Node.js 18 or newer, git, npm and network access (to install packages, and to fetch Node 22 through npx for the comparison). It runs the repository's own tests and code on this machine, with no sandbox.
 metadata:
-  author: necromancer
+  author: reap
   version: "1.0"
 ---
 
-# Necromancer: revive a dead npm library
+# Reap Verify: revive a dead npm library, and prove it
 
-You are the repair model. The script `scripts/necromancer.mjs` does everything that can be measured: it runs the tests, scores the repository, rewrites removed Node.js APIs with a parser, compares the revived package with the original, and writes the report. **Every number you tell the user must come from the script's output, never from your own estimate.**
+You are the repair model. The script `scripts/reap-verify.mjs` does everything that can be measured: it runs the tests, scores the repository, rewrites removed Node.js APIs with a parser, compares the revived package with the original, and writes the report. **Every number you tell the user must come from the script's output, never from your own estimate.**
 
-Below, `N` stands for `node .kiro/skills/necromancer/scripts/necromancer.mjs`. Run `N --help` for all options.
+Below, `N` stands for `node .kiro/skills/reap-verify/scripts/reap-verify.mjs`. Run `N --help` for all options.
 
 ## Before you start
 
 1. Work on a git branch or a copy of the library. Do not use a folder with changes you want to keep.
 2. Commit the original state if it is not committed (`git add -A && git commit -m original`). Note the commit: `BASE=$(git rev-parse HEAD)`. Verification compares against it, so it must be the code from before your changes.
-3. This runs the repository's tests and code on this machine without a sandbox. Use it only on code you would run yourself. For a repository you do not trust, use the Necromancer web app, which runs everything in containers with no network.
+3. This runs the repository's tests and code on this machine without a sandbox. Use it only on code you would run yourself. For a repository you do not trust, use the Reap worker (see the repository README), which runs everything in containers with no network.
 4. Never edit test files (`test/`, `tests/`, `__tests__/`, `*.test.*`, `*.spec.*`), fixtures or lockfiles by hand. A repair that needs a changed test is not a repair.
 
 ## The ritual

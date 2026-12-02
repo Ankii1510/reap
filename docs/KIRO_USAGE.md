@@ -4,11 +4,12 @@ This is written for the judges of Kiroween 2026. It says what was used, what it 
 
 ## What was built with which Kiro
 - **Kiro IDE (agent chat, autopilot).** Almost all code, tests and docs in this repository were written in the Kiro IDE by working with its agent: the monorepo, the sandbox and verification engine, the web app, the analyzer, the skills, the MCP server and the hooks.
-- **Kiro CLI.** Necromancer's worker has an engine that runs Kiro CLI in headless mode inside a container (`worker/src/engine/kiroCli.ts`). It needs a paid Kiro API key, which the builder did not have, so that engine has **not been run end to end**. The demo uses the rule-based engine (`NO_MODEL=1`), which needs no key.
-- **Not used:** Kiro Web, Kiro Crew, custom agents, Kiro powers.
+- **Kiro CLI.** The Verify worker has an engine that runs Kiro CLI in headless mode inside a container (`worker/src/engine/kiroCli.ts`). It needs a paid Kiro API key, which the builder did not have, so that engine has **not been run end to end**. The demo uses the rule-based engine (`NO_MODEL=1`), which needs no key.
+- **Not used:** Kiro Web, Kiro Crew, custom agents.
+- **Kiro power:** a power in the Agent Plugins format ships in `plugins/reap/` (see below). Importing it into the IDE has **not been tried**.
 
 ## Specs
-- `.kiro/specs/necromancer/`: `requirements.md` (user stories with EARS-style acceptance criteria, R1 to R7), `design.md` and `tasks.md` (32 tasks, 26 done at the time of writing). Every task cites the requirement it serves. The core pure functions (vitality score, patch guard, export diff) were written from these criteria first.
+- `.kiro/specs/necromancer/` (the project's first codename, now the Verify engine): `requirements.md` (user stories with EARS-style acceptance criteria, R1 to R7), `design.md` and `tasks.md` (32 tasks, 26 done at the time of writing). Every task cites the requirement it serves. The core pure functions (vitality score, patch guard, export diff) were written from these criteria first.
 - `.kiro/specs/reap-kiro-tools/`: requirements, design and tasks for the Reap CLI, skill, MCP server and hooks. **This one was written before the code.**
 - **Reap's web app has no spec.** It was built in conversation, with tests, from a written idea. We did not write a spec after the fact and call it spec-driven.
 
@@ -22,7 +23,7 @@ This is written for the judges of Kiroween 2026. It says what was used, what it 
 ## Hooks (`.kiro/hooks/`)
 1. `reap-revive-check-on-save`: after a `.js`, `.cjs` or `.mjs` file is saved, prints whether it uses a removed Node.js API. Reads only.
 2. `reap-summary-after-task`: after each spec task, prints how many unused files, oversized files and old comments the project has.
-3. `never-edit-tests-when-reviving`: before a write, reminds the agent that a revival must not change test files. This is Necromancer's central rule, as a guard.
+3. `never-edit-tests-when-reviving`: before a write, reminds the agent that a revival must not change test files. This is Verify's central rule, as a guard.
 
 Hooks start on the next Kiro session. The two command hooks' commands were run by hand and work. We did not watch the hooks fire inside the IDE.
 
@@ -31,7 +32,11 @@ The `reap` server (`reap/src/mcp.ts`) gives the agent three tools: `reap_scan`, 
 With it, the agent can look at the dead weight of the project it is working on and ask for a patch while it works, without leaving the chat. It was tested with the MCP SDK's client over in-memory and over a real stdio connection (the exact command from the config). Connecting it inside the Kiro IDE is a matter of opening this repository as the workspace.
 
 ## Skills (`.kiro/skills/`)
-`necromancer`, `modernize-node-apis` and `reap`: portable Agent Skills. Each ships a bundled script that needs only Node.js, a `SKILL.md` that tells the agent what to measure and what never to do, and a test that fails when the bundled script is older than its source. The skills let any agent with its own model do the work, so no key is needed for the demo.
+`reap` (Scan and Revive), `reap-verify` (Verify) and `modernize-node-apis` (Revive only): portable Agent Skills. Each ships a bundled script that needs only Node.js, a `SKILL.md` that tells the agent what to measure and what never to do, and a test that fails when the bundled script is older than its source. The skills let any agent with its own model do the work, so no key is needed for the demo.
+
+## Power and plugin (`plugins/reap/`)
+Kiro's docs describe powers in the open Agent Plugins format: a `plugin.json` manifest with activation keywords, an `mcp.json`, skills, and Kiro-only notes and steering in `dev.kiro/`. `plugins/reap/` follows it, and also carries a Claude Code manifest, so one folder serves both. A script (`npm run skill:build`) generates it from the skills and bundles the MCP server into one file, and tests fail when the folder is out of date, when a manifest is missing a field, or when the bundled server does not start from a copy outside the repository.
+**Not checked:** importing it in the Kiro IDE, and installing it in Claude Code. Hosts differ in whether they fill in `${PLUGIN_ROOT}` inside `mcp.json`, so the README gives a manual MCP config as a fallback.
 
 ## Property-based testing (fast-check)
 Used for properties that unit tests tend to miss:
@@ -44,4 +49,4 @@ Used for properties that unit tests tend to miss:
 - The codemod is also compared with real Node 22 and Node 24 in containers (`RUN_DOCKER_TESTS=1`).
 
 ## Numbers
-Worker: 175 tests run, 24 more need Docker. Web: 85. Reap: 23.
+Worker: 175 tests run, 24 more need Docker. Web: 85. Reap: 33 (CLI, MCP server, skill, plugin).

@@ -1,16 +1,21 @@
-# Reap and Necromancer
+# Reap
 
-Two tools for old JavaScript code, built with Kiro for Kiroween 2026 (category: **Resurrection**).
+Find what is dead in a JavaScript repository, revive what is worth keeping, and check that nothing changed. Built with Kiro for Kiroween 2026 (category: **Resurrection**).
 
-- **Reap** finds what is dead in a repository and draws it on a graveyard map. Its **Revive** step rewrites Node.js APIs that newer versions removed and hands you a patch. It runs in the browser, with no server and no key.
-- **Necromancer** revives an abandoned npm library and checks that its public API still behaves the same, by running the old and the new code side by side in a sandbox.
+Three steps, one name:
 
-**Live app:** https://web-production-a69e487a.up.railway.app (Reap works there. Necromancer needs a machine with Docker, so the page tells you how to run it yourself.)
+| Step | What it does | Where it runs |
+| --- | --- | --- |
+| **Scan** | Draws unused files, vulnerable dependencies, oversized files and old TODOs on a graveyard map | In your browser. No server, no key. |
+| **Revive** | Rewrites Node.js APIs that newer versions removed, and gives you a patch | In your browser, in the CLI, in an MCP server, as a skill |
+| **Verify** | Revives an abandoned npm library, then runs the old and the new code side by side and says `VERIFIED`, `UNSAFE` or `INCONCLUSIVE` | In Docker sandboxes, or as a skill on your own machine |
+
+**Live app:** https://web-production-a69e487a.up.railway.app (Scan and Revive work there. Verify needs a machine with Docker, so the page tells you how to run it yourself.)
 **Demo video:** see the Devpost submission.
 
 ![Reap's graveyard map with the details of a vulnerable package](docs/screenshots/reap-map.png)
 
-## Reap
+## Scan
 
 Paste any public JavaScript or TypeScript repository, or pick one of three bundled samples.
 
@@ -23,10 +28,6 @@ Paste any public JavaScript or TypeScript repository, or pick one of three bundl
 
 Click a creature to see the path, why it was flagged and a command you can copy (`git rm -- file`, `npm uninstall name`, `git blame -L n,n -- file`). **Export Markdown checklist** saves every finding with its command.
 
-![Revive shows a patch for removed Node.js APIs](docs/screenshots/reap-revive.png)
-
-**Revive** rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings. It parses the code with `acorn`, changes only the exact ranges it understands, and prints a unified diff that `git apply` accepts (a property test applies random diffs with the real `git`). It never touches test files or TypeScript. It is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. For proof, use Necromancer.
-
 ### Honest limits
 - Unused files are estimates. Files loaded by a computed name, or by a tool the scanner does not know, can look unused.
 - GitHub's REST API has no line-level history, so "old" means the file's last commit is older than a year.
@@ -34,29 +35,24 @@ Click a creature to see the path, why it was flagged and a command you can copy 
 - At most 400 source files of at most 300 KB are read per repository.
 - It understands monorepos (one `package.json` and `tsconfig.json` per package) and `tsconfig` path aliases, but not `extends` or bundler aliases.
 
-## Reap inside Kiro
+## Revive
 
-The same analyzer runs on a local folder in four ways. Nothing here needs a key or Docker, and nothing runs code from the folder it reads.
+![Revive shows a patch for removed Node.js APIs](docs/screenshots/reap-revive.png)
 
-| What | Where |
-| --- | --- |
-| CLI | `node .kiro/skills/reap/scripts/reap.mjs scan . --offline`, `revive . --check`, `revive . --apply`, `checklist .` |
-| Agent skill | `.kiro/skills/reap/SKILL.md` (works with any agent that can read a skill and run a shell) |
-| MCP server | `reap/src/mcp.ts`, tools `reap_scan`, `reap_revive`, `reap_checklist`. Started by `.kiro/settings/mcp.json` |
-| Hooks | `.kiro/hooks/`: a removed-API check on save, a summary after each spec task, and a guard that tells the agent never to edit test files while reviving |
+Revive rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings. It parses the code with `acorn`, changes only the exact ranges it understands, and prints a unified diff that `git apply` accepts (a property test applies random diffs with the real `git`). It never touches test files or TypeScript. It is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. For proof, use Verify.
 
-`reap_revive` is a dry run unless `apply: true`, writes only files that its patch names, refuses paths outside the folder and symbolic links, and refuses a file that changed since the scan.
-
-## Necromancer
+## Verify
 
 ![A finished ritual: the gravestone has become a living card](docs/screenshots/ritual-done.png)
 
 1. **Autopsy.** The repository is cloned and tested in a sandbox with no network. Tests, vulnerabilities and outdated packages are measured and turned into a vitality score.
-2. **Ritual.** Dependencies are updated. Removed Node.js APIs are rewritten by the same parser rules as Revive. A model is asked only for what is left, and a patch that edits a test file is thrown away.
-3. **Verification.** The revived package runs next to the original on the same generated, seeded inputs. Differences are listed with the input that caused them. The verdict is `VERIFIED`, `UNSAFE` or `INCONCLUSIVE`.
+2. **Ritual.** Dependencies are updated. Removed Node.js APIs are rewritten by the same rules as Revive. A model is asked only for what is left, and a patch that edits a test file is thrown away.
+3. **Verification.** The revived package runs next to the original on the same generated, seeded inputs. Differences are listed with the input that caused them.
 4. **Report.** A Resurrection Report in which every number comes from a measurement, and a patch.
 
-It needs Docker. Engines (pick one in `.env`):
+Try it without Docker, with any coding agent, on a bundled 2014-style library: `./scripts/demo-verify.sh`. It shows 3 of 5 tests passing, the rewrite, 5 of 5, `VERIFIED` (336 of 336 calls the same), and then a quiet change that keeps every test green and is caught as `UNSAFE`.
+
+The web version needs Docker. Engines (pick one in `.env`):
 
 | Setting | Engine |
 | --- | --- |
@@ -65,7 +61,19 @@ It needs Docker. Engines (pick one in `.env`):
 | `LLM_BASE_URL` and `LLM_API_KEY` | Any OpenAI-compatible endpoint (for example Gemini's). |
 | `ALLOW_HOST_ENGINE=1` | Your own `kiro-cli login`. Development only. |
 
-The `necromancer` and `modernize-node-apis` skills in `.kiro/skills/` run the same ritual on your own machine with your own agent, with no key and no Docker. They run the repository's code without a sandbox, so use them only on code you would run yourself.
+## Use Reap in Kiro and other agents
+
+Nothing here needs a key or Docker. Scan and Revive only read files. Verify runs the library's own tests, so use it on code you would run yourself.
+
+| What | Where |
+| --- | --- |
+| **Plugin** (Kiro power, Claude Code plugin) | `plugins/reap/`. Install steps in [plugins/reap/README.md](plugins/reap/README.md) |
+| Skills | `.kiro/skills/reap` (Scan, Revive), `.kiro/skills/reap-verify` (Verify), `.kiro/skills/modernize-node-apis` (Revive only) |
+| CLI | `node .kiro/skills/reap/scripts/reap.mjs scan . --offline`, `revive . --check`, `revive . --apply`, `checklist .` |
+| MCP server | `reap/src/mcp.ts` with `reap_scan`, `reap_revive`, `reap_checklist`. Started by `.kiro/settings/mcp.json` |
+| Hooks | `.kiro/hooks/`: removed-API check on save, a summary after each spec task, and a guard that tells the agent never to edit test files while reviving |
+
+`reap_revive` is a dry run unless `apply: true`, writes only files that its patch names, refuses paths outside the folder and symbolic links, and refuses a file that changed since the scan.
 
 ## Run it
 
@@ -73,10 +81,10 @@ Needs Node 22.12 or newer.
 
 ```bash
 npm install
-npm run dev:web                 # Reap at http://localhost:3000/reap, no other setup
+npm run dev:web                 # http://localhost:3000, no other setup
 ```
 
-For Necromancer you also need Docker:
+For Verify in the browser you also need Docker:
 
 ```bash
 npm run docker:build            # sandbox images, once
@@ -93,16 +101,19 @@ Deploy the web app anywhere that runs Node (`railway.json` is included). The wor
 npm run typecheck && npm run lint
 npm test                                          # worker, web and reap
 RUN_DOCKER_TESTS=1 npm test --workspace worker    # also runs real containers
-npm run skill:build                               # rebuild the skill scripts; tests fail if they are stale
+npm run skill:build                               # rebuild skills and the plugin; tests fail if they are stale
 ```
 
 ## Layout
-- `web/` Next.js app: home page, Reap (`web/src/analyzer` holds all the analysis), Necromancer's ritual page, API routes in front of the worker
-- `reap/` Reap for a local folder: CLI, MCP server
-- `worker/` Necromancer pipeline, sandbox control, HTTP API with server-sent events
+- `web/` Next.js app: home page, Scan and Revive (`web/src/analyzer` holds all the analysis), the Verify ritual page, API routes in front of the worker
+- `reap/` Reap for a local folder: CLI and MCP server
+- `plugins/reap/` the plugin (generated from the skills and the MCP server)
+- `worker/` the Verify pipeline, sandbox control, HTTP API with server-sent events
 - `shared/` event types and the codemod, used by the worker and the browser
 - `docker/` sandbox images
 - `.kiro/` specs, steering, hooks, MCP config and skills used to build this. How Kiro was used is written up in [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md)
+
+Internal package names (`@necromancer/*`) and the first spec folder (`.kiro/specs/necromancer`) keep the project's first codename.
 
 ## License
 MIT

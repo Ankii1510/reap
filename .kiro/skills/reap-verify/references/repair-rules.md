@@ -1,6 +1,6 @@
 # Rules for the repair step
 
-These are the rules that Necromancer gives its own model. Follow them when you repair a library by hand.
+These are the rules that Reap gives its own model. Follow them when you repair a library by hand.
 
 ## Goal
 

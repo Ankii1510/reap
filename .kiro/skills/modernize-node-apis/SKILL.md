@@ -4,7 +4,7 @@ description: Fix old JavaScript libraries that crash on a newer Node.js because 
 license: MIT
 compatibility: Needs Node.js 18 or newer to run the bundled script. No network access and no npm install.
 metadata:
-  author: necromancer
+  author: reap
   version: "1.0"
 ---
 

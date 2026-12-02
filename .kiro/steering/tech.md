@@ -1,4 +1,4 @@
-# Necromancer: technical steering
+# Reap: technical steering
 
 ## Stack
 - TypeScript everywhere. Node 24 LTS for worker and containers.

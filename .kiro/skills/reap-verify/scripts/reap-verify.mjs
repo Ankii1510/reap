@@ -17189,9 +17189,9 @@ async function runVerification(o) {
 }
 
 // worker/src/skill/cli.ts
-var USAGE = `Necromancer: revive an abandoned npm library. Every number comes from a command that ran.
+var USAGE = `Reap Verify: revive an abandoned npm library and prove it still behaves the same. Every number comes from a command that ran.
 
-Usage: node necromancer.mjs <command> <directory> [options]
+Usage: node reap-verify.mjs <command> <directory> [options]
 
   autopsy <dir>     Install, run the tests, check vulnerabilities and outdated packages, compute a 0-100 vitality score.
                     --save <file>   keep the result for the report
@@ -17393,7 +17393,7 @@ async function report(f) {
     corrections: [],
     verification: ver.result,
     changedFiles,
-    engineName: f.values.agent ?? "an AI agent using the necromancer skill",
+    engineName: f.values.agent ?? "an AI agent using the reap-verify skill",
     generatedAt: (/* @__PURE__ */ new Date()).toISOString()
   });
   if (f.values.out) {

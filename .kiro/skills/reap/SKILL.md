@@ -4,7 +4,7 @@ description: Find the dead weight in a JavaScript or TypeScript project and fix 
 license: MIT
 compatibility: Needs Node.js 18 or newer. Reads the folder you give it. The vulnerability check asks OSV.dev over the network and is skipped with --offline. File age comes from git history when the folder is a git repository.
 metadata:
-  author: necromancer
+  author: reap
   version: "1.0"
 ---
 # Reap: find what is dead in a project
@@ -26,7 +26,7 @@ metadata:
 2. `R revive .` prints a unified diff and writes nothing. **Show the diff to the user before you apply it.**
 3. `R revive . --apply` writes the files that the diff names. Then run the project's tests yourself.
 4. It rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings, by parsing the code. It never touches test files or TypeScript files.
-5. This is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. When the user needs proof, use the `necromancer` skill, which runs the tests and compares the old and new code on the same inputs.
+5. This is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. When the user needs proof, use the `reap-verify` skill, which runs the tests and compares the old and new code on the same inputs.
 
 ## What you must not do
 - Do not delete a file only because it is listed as unused.

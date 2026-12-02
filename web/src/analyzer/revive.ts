@@ -35,7 +35,7 @@ export function isTestFile(path: string): boolean {
 
 /**
  * Rewrites Node.js APIs that newer Node versions removed or deprecated, using the same parser-based rules as the
- * Necromancer worker. It only reads and rewrites text. Nothing is run, and test files are never touched.
+ * Reap worker. It only reads and rewrites text. Nothing is run, and test files are never touched.
  */
 export function revive(sources: ReadonlyMap<string, string>): ReviveResult {
   const result: ReviveResult = { files: [], totals: {}, scanned: 0, skipped: [], typescriptFiles: 0, patch: '' };

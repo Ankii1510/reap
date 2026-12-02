@@ -1,4 +1,4 @@
-# Necromancer: product steering
+# Reap: product steering (the Verify engine was first called Necromancer)
 
 Necromancer revives abandoned open-source JavaScript/TypeScript libraries. The user pastes a GitHub repo URL. Necromancer runs a "ritual" that gets the test suite green again, updates dependencies, and proves the public API still behaves the same.
 

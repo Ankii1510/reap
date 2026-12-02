@@ -7,8 +7,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { localLadder, main, parseArgs, Usage } from './cli';
 
 const ROOT = realpathSync(fileURLToPath(new URL('../../../', import.meta.url)));
-const SKILL = join(ROOT, '.kiro/skills/necromancer');
-const SCRIPT = join(SKILL, 'scripts/necromancer.mjs');
+const SKILL = join(ROOT, '.kiro/skills/reap-verify');
+const SCRIPT = join(SKILL, 'scripts/reap-verify.mjs');
 const base = mkdtempSync(join(tmpdir(), 'necro-skill-test-'));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
@@ -87,7 +87,7 @@ describe('the committed skill files are current', () => {
     return readFileSync(out, 'utf8');
   };
 
-  it('necromancer.mjs is what the source builds to (run `npm run skill:build`)', () => {
+  it('reap-verify.mjs is what the source builds to (run `npm run skill:build`)', () => {
     expect(readFileSync(SCRIPT, 'utf8') === rebuilt('worker/src/skill/main.ts')).toBe(true);
   }, 60_000);
 
@@ -108,7 +108,7 @@ describe('SKILL.md', () => {
   it('has frontmatter that follows the Agent Skills format', () => {
     const name = /^name: (.+)$/m.exec(fm)?.[1] ?? '';
     const description = /^description: (.+)$/m.exec(fm)?.[1] ?? '';
-    expect(name).toBe('necromancer'); // must equal the folder name
+    expect(name).toBe('reap-verify'); // must equal the folder name
     expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(description.length).toBeGreaterThan(80);
     expect(description.length).toBeLessThanOrEqual(1024);
@@ -119,7 +119,7 @@ describe('SKILL.md', () => {
     for (const c of ['autopsy', 'modernize', 'verify', 'report']) expect(md, c).toContain(`N ${c}`);
     expect(md).toContain('references/repair-rules.md');
     expect(existsSync(join(SKILL, 'references/repair-rules.md'))).toBe(true);
-    expect(md).toContain('scripts/necromancer.mjs');
+    expect(md).toContain('scripts/reap-verify.mjs');
   });
 
   it('keeps the honesty rules in the instructions', () => {

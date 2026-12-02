@@ -1,0 +1,10 @@
+{
+  "name": "reap",
+  "version": "1.0.0",
+  "description": "Find the dead weight in a JavaScript or TypeScript project, fix Node.js APIs that newer versions removed, and verify that a revived library still behaves the same.",
+  "author": { "name": "Ankit Khandelwal", "url": "https://github.com/Ankii1510" },
+  "homepage": "https://github.com/Ankii1510/reap",
+  "repository": "https://github.com/Ankii1510/reap",
+  "license": "MIT",
+  "keywords": ["dead-code", "unused-files", "dependencies", "node", "cleanup", "verification"]
+}

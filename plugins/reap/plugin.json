@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "reap",
+  "version": "1.0.0",
+  "description": "Find the dead weight in a JavaScript or TypeScript project (unused files, vulnerable dependencies, oversized files, old TODOs), fix Node.js APIs that newer versions removed, and verify that a revived library still behaves the same.",
+  "author": {
+    "name": "Ankit Khandelwal",
+    "url": "https://github.com/Ankii1510"
+  },
+  "keywords": [
+    "dead code",
+    "unused files",
+    "unused code",
+    "cleanup",
+    "vulnerable dependencies",
+    "osv",
+    "todo",
+    "fixme",
+    "oversized files",
+    "removed node api",
+    "util.isString",
+    "fs.F_OK",
+    "abandoned library",
+    "revive",
+    "modernize node",
+    "behavior verification"
+  ],
+  "homepage": "https://github.com/Ankii1510/reap",
+  "repository": "https://github.com/Ankii1510/reap",
+  "license": "MIT"
+}

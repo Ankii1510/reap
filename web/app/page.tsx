@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CauldronIcon, EyeIcon, Ghost, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
-import { NecromancerCard } from '@/components/NecromancerCard';
+import { VerifyCard } from '@/components/VerifyCard';
 
 const STEP_ICONS = [SkullIcon, CauldronIcon, EyeIcon, ScrollIcon] as const;
 
@@ -28,23 +28,23 @@ export default function Home() {
           <Pumpkin className="h-6 w-6" />
         </p>
         <h1 className="necro-flicker max-w-3xl text-balance font-display text-4xl leading-tight text-text sm:text-6xl">Raise the dead. Reap the rest.</h1>
-        <p className="max-w-2xl text-lg text-muted">Two tools for old code. Pick the one you need.</p>
+        <p className="max-w-2xl text-lg text-muted">Reap finds what is dead in a JavaScript repository, revives what is worth keeping, and checks the result.</p>
       </section>
 
       <section aria-label="Choose a tool" className="grid gap-6 py-10 lg:grid-cols-2">
         <Suspense fallback={<div className="rounded-3xl border-2 border-edge bg-surface p-8 text-center text-muted">Loading…</div>}>
-          <NecromancerCard />
+          <VerifyCard />
         </Suspense>
         <div className="necro-pop flex flex-col gap-4 rounded-3xl border-2 border-edge bg-surface p-6 text-center transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ember sm:p-8">
           <Ghost className="necro-ghost mx-auto h-10 w-8" />
-          <h2 className="font-display text-2xl text-text">Reap</h2>
+          <h2 className="font-display text-2xl text-text">Scan and Revive</h2>
           <p className="text-muted">
             Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, draws them on a graveyard map, and can revive removed Node.js APIs with a patch.
           </p>
           <p className="text-sm text-muted">Runs in your browser. No server and no key.</p>
           <div className="mt-auto flex justify-center pt-2">
             <Link href="/reap" className="rounded-xl bg-ember px-6 py-3 font-semibold text-ink hover:brightness-110">
-              Open Reap
+              Scan a repository
             </Link>
           </div>
         </div>
@@ -52,7 +52,7 @@ export default function Home() {
 
       <section aria-labelledby="how-title" className="py-10">
         <h2 id="how-title" className="mb-6 font-display text-2xl text-text">
-          How the ritual works
+          How Verify works
         </h2>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => {

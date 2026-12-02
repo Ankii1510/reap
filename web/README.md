@@ -1,6 +1,6 @@
-# Necromancer web app
+# Reap web app
 
-Next.js 16 front end for Necromancer. See the README in the repository root for what it does and how to run it.
+Next.js 16 front end for Reap. See the README in the repository root for what it does and how to run it.
 
 - `app/` pages and API routes (`app/api/rituals`, which call the worker with the shared secret)
 - `components/` the tombstone, vitality ring, log, verification panel and report

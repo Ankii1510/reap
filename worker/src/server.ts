@@ -53,7 +53,7 @@ const app = createApp({
 });
 
 app.listen(config.port, config.host, () => {
-  console.log(`Necromancer worker listening on ${config.host}:${config.port} (engine: ${engine.name})`);
+  console.log(`Reap worker listening on ${config.host}:${config.port} (engine: ${engine.name})`);
 });
 
 const stop = (): void => {

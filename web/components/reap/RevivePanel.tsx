@@ -6,7 +6,7 @@ import { Pumpkin } from '../art';
 
 const APPLY = 'git apply reap-revive.patch';
 
-/** Fixes Node.js APIs that newer Node versions removed, with the same rules as the Necromancer worker, and offers the result as a patch. */
+/** Fixes Node.js APIs that newer Node versions removed, with the same rules as the Reap worker, and offers the result as a patch. */
 export function RevivePanel({ sources }: { sources: ReadonlyMap<string, string> }) {
   const result = useMemo(() => revive(sources), [sources]);
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -98,7 +98,7 @@ export function RevivePanel({ sources }: { sources: ReadonlyMap<string, string> 
 
       <p className="mt-4 rounded-lg border border-edge bg-surface2 p-3 text-sm leading-relaxed text-text">
         <strong>Rule-based patch, not executed.</strong> The rules rewrite code by parsing it, and test files are never touched. This page does not run the repository, so it cannot show that behavior is unchanged. To check that, run
-        the Necromancer skill on your own machine: it runs the tests and compares the old and new code on the same inputs.
+        the reap-verify skill on your own machine: it runs the tests and compares the old and new code on the same inputs.
       </p>
     </section>
   );

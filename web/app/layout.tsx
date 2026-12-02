@@ -4,9 +4,9 @@ import { Atmosphere, Bat, Pumpkin } from '@/components/art';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Necromancer: revive abandoned npm libraries', template: '%s | Necromancer' },
+  title: { default: 'Reap: find what is dead in a repository and revive it', template: '%s | Reap' },
   description:
-    'Paste a GitHub repository. Necromancer repairs the library for modern Node.js, then checks that its public API still behaves the same as the original.',
+    'Paste a GitHub repository. Reap maps its unused files, vulnerable packages, oversized files and old TODOs, patches Node.js APIs that newer versions removed, and can check that a revived library still behaves the same.',
 };
 
 export const viewport: Viewport = { themeColor: '#0d0714', colorScheme: 'dark' };
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <nav aria-label="Main" className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4">
             <Link href="/" className="flex items-center gap-2.5 font-display text-xl tracking-wide text-text">
               <Pumpkin className="h-8 w-8" />
-              Necromancer
+              Reap
             </Link>
             <div className="flex items-center gap-5 text-sm">
               <Link href="/reap" className="font-semibold text-text hover:text-violet">

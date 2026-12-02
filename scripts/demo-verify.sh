@@ -5,7 +5,7 @@
 # Needs Node.js 18 or newer, git, npm and network access (npm install, and npx node@22 for the baseline).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-S="$ROOT/.kiro/skills/necromancer/scripts/necromancer.mjs"
+S="$ROOT/.kiro/skills/reap-verify/scripts/reap-verify.mjs"
 W="$(mktemp -d "${TMPDIR:-/tmp}/necromancer-demo.XXXXXX")"
 LIB="$W/dead-lib"
 GIT=(git -c user.name=demo -c user.email=demo@example.invalid)

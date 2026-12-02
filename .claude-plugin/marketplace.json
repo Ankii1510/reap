@@ -1,0 +1,11 @@
+{
+  "name": "reap-marketplace",
+  "owner": { "name": "Ankit Khandelwal", "url": "https://github.com/Ankii1510" },
+  "plugins": [
+    {
+      "name": "reap",
+      "source": "./plugins/reap",
+      "description": "Find dead code, fix removed Node.js APIs, and verify a revived library."
+    }
+  ]
+}

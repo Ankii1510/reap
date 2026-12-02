@@ -4,7 +4,7 @@
     {
       "name": "Never edit test files when reviving a library",
       "trigger": "PreToolUse",
-      "description": "Necromancer's central rule as a guard: a revival must never change the tests that judge it.",
+      "description": "Reap Verify's central rule as a guard: a revival must never change the tests that judge it.",
       "matcher": "fs_write|str_replace|fs_append",
       "action": {
         "type": "agent",
