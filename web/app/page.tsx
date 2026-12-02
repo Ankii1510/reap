@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { CauldronIcon, EyeIcon, Ghost, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
 import { VerifyCard } from '@/components/VerifyCard';
+import { KindIcon } from '@/components/reap/icons';
+import { KIND_LABEL, KIND_ORDER } from '@/src/analyzer';
 
 const STEP_ICONS = [SkullIcon, CauldronIcon, EyeIcon, ScrollIcon] as const;
 
@@ -38,6 +40,17 @@ export default function Home() {
           <p className="text-muted">
             Paste any public JavaScript or TypeScript repository. Reap finds unused files, vulnerable packages, oversized files and old TODO comments, draws them on a graveyard map, and can revive removed Node.js APIs with a patch.
           </p>
+          <ul aria-label="What Scan finds" className="grid grid-cols-2 gap-3 text-left">
+            {KIND_ORDER.map((kind) => (
+              <li key={kind} className="flex items-center gap-3 rounded-xl border border-edge bg-bg/50 p-3">
+                <KindIcon kind={kind} className="h-10 w-9 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-text">{KIND_LABEL[kind].plural}</span>
+                  <span className="block text-xs leading-snug text-muted">{KIND_LABEL[kind].what}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
           <p className="text-sm text-muted">Runs in your browser. No server and no key.</p>
           <div className="mt-auto flex justify-center pt-2">
             <Link href="/reap" className="rounded-xl bg-ember px-6 py-3 font-semibold text-ink hover:brightness-110">
