@@ -1,0 +1,1 @@
+Scan runs in your browser. No server, no key. This is a sample project: two unused files, four vulnerable dependencies, a long file and three old comments. Click a zombie to see the advisories from OSV dot dev, and the exact command to fix it.

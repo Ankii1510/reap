@@ -1,0 +1,18 @@
+import { session } from './lib.mjs';
+const BASE = process.env.BASE ?? 'https://reap-web-live.vercel.app';
+const s = await session('s4-python');
+const { page, cap, click, type, smoothScroll } = s;
+await page.goto(`${BASE}/reap`, { waitUntil: 'networkidle' });
+await cap('It reads Python, Go, Rust, Ruby, Java and more');
+await type(page.getByPlaceholder('https://github.com/owner/repo'), 'https://github.com/psf/requests');
+await page.waitForTimeout(800);
+await click(page.getByRole('button', { name: 'Reap the graveyard' }));
+await page.getByText(/haunted house/).first().waitFor({ timeout: 90000 });
+await page.waitForTimeout(1500);
+await cap('A real Python project: psf/requests');
+await smoothScroll(180, 1200);
+await page.waitForTimeout(5000);
+await page.screenshot({ path: '/tmp/rec/out/s4.png' });
+await cap('37 Python files read. 5 long files. 2 dependencies checked, none known to be vulnerable.');
+await page.waitForTimeout(5000);
+await s.finish();

@@ -1,0 +1,13 @@
+import { session } from './lib.mjs';
+const BASE = process.env.BASE ?? 'https://reap-web-live.vercel.app';
+const s = await session('s1-home');
+const { page, cap, smoothScroll } = s;
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+await cap('Reap: Scan, Revive, Verify');
+await page.waitForTimeout(5000);
+await cap('Find what is dead. Bring it back. Prove it still works.');
+await smoothScroll(520, 3000);
+await page.waitForTimeout(4500);
+await smoothScroll(1000, 2500);
+await page.waitForTimeout(2500);
+await s.finish();

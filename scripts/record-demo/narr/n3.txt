@@ -1,0 +1,1 @@
+Revive rewrites Node APIs that newer versions removed, by parsing the code. You get a patch. Reap says plainly that it did not run it, so a patch is not proof.

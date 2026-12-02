@@ -1,0 +1,1 @@
+The live site has no Docker, so Verify also runs in GitHub Actions. This is a public run on the same library. The job passed, and the report says forty nine tests pass, and all seven hundred eighty four compared calls agree.

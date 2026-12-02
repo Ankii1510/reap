@@ -1,0 +1,17 @@
+import { session } from './lib.mjs';
+const s = await session('s7-kiro');
+const { page, cap, smoothScroll } = s;
+const go = async (u) => { await page.goto(u, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1500); };
+await go('https://github.com/Ankii1510/reap/tree/main/.kiro');
+await cap('Built in Kiro: specs, steering, hooks, skills, and MCP');
+await page.waitForTimeout(5000);
+await go('https://github.com/Ankii1510/reap/tree/main/.kiro/specs/reap-kiro-tools');
+await cap('Specs first: requirements, design and tasks');
+await page.waitForTimeout(4500);
+await go('https://github.com/Ankii1510/reap/tree/main/.kiro/hooks');
+await cap('Hooks: check on save, summary after a task, never edit tests');
+await page.waitForTimeout(4500);
+await go('https://github.com/Ankii1510/reap/blob/main/.kiro/settings/mcp.json');
+await cap('An MCP server, so an agent can reap the project it works on');
+await page.waitForTimeout(5000);
+await s.finish();

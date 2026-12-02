@@ -1,0 +1,1 @@
+Proof comes from Verify. This is a real npm library, simple node logger, last released in 2021. Reap installs it, runs its tests in a sandbox with no network, rewrites the one removed API, and runs the old and new code on the same generated inputs. Tests go from forty five of forty nine, to forty nine of forty nine. Same answer everywhere: verified.

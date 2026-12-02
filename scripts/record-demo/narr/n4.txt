@@ -1,0 +1,1 @@
+Scan also reads Python, Go, Rust, Ruby and Java. This is the real requests library: five long files, two dependencies checked, none known to be vulnerable. It says that unused files are found only in JavaScript and TypeScript.

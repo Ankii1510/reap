@@ -1,0 +1,1 @@
+I built this in Kiro. Specs first. Steering for the rules I never wanted to break. Hooks that check on save. Skills, and an M C P server, so an agent can reap the project it is working on.
