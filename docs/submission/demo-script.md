@@ -5,12 +5,15 @@ Rules from Devpost: under 3 minutes, shows the project running, public on YouTub
 | Time | Screen | Say |
 | --- | --- | --- |
 | 0:00 to 0:15 | Home page of the live site, cards animate | "Every old project is a graveyard. Reap shows you what is dead. Reap Verify brings it back, and proves it." |
-| 0:15 to 0:55 | `/reap`, paste a real repo (for example `https://github.com/pmndrs/zustand`), scan scene, map rises | "Paste any public GitHub repo. The scan runs in my browser: no server, no key. Unused files are tombstones, vulnerable packages are zombies, long files are haunted houses, old TODOs are ghosts." |
+| 0:15 to 0:55 | `/reap`, paste `https://github.com/nehaiqoo-source/detour` (a real Next.js and Rust project), scan scene, map rises with 2 tombstones. Click `video/src/Composition.tsx` | "This is a real project of mine. Reap reads it in my browser, no server, no key. It found two dead files. This one, `Composition.tsx`, is an old copy of `Root.tsx` that nothing imports. And the command to remove it is right there." |
 | 0:55 to 1:15 | Click a zombie on `haunted-express`, show reason, press Copy | "Click one: why it was flagged, and the exact command. The advisories come live from OSV.dev." |
 | 1:15 to 1:45 | Scroll to Revive: patch, "not executed" box, Download .patch | "Revive rewrites Node APIs that newer versions removed, by parsing the code. It gives a patch. It says clearly it did not run it, so it is not proof." |
 | 1:45 to 2:15 | Terminal: `./scripts/demo-verify.sh` (see below), show `Verification: VERIFIED`, then `UNSAFE` with the differing inputs | "Proof is Reap Verify. It runs the old and the new code on the same generated inputs. Same answer: verified. A difference: unsafe, with the input that caused it." |
 | 2:15 to 2:45 | Kiro IDE: `.kiro/` folder (specs, steering, hooks), then the MCP tool call `reap_scan` in chat | "I built this in Kiro. Specs first, steering for the rules I never wanted to break, hooks that check on save, and an MCP server so the agent can reap the project it is working on." |
 | 2:45 to 2:55 | Live URL and repo URL on screen | "Reap is live, and the code is open. Raise the dead. Reap the rest." |
+
+## About the demo repository
+`nehaiqoo-source/detour` gives two true findings that were checked by hand: `video/src/Composition.tsx` (its `MyComposition` is imported nowhere, and `Root.tsx` has the same content) and `src/components/ui/separator.tsx` (a shadcn component nothing imports). It has no vulnerable packages, no long files and no old comments, and no removed Node.js APIs, so its map is small. For a fuller map, scan a bigger repository next (for example `pmndrs/zustand`, or the bundled `haunted-express` sample, which also has a Revive patch). Say plainly which is which.
 
 ## Before you record
 - `./scripts/demo-verify.sh` runs the whole Reap Verify skill on the bundled 2014-style library: autopsy (3 of 5 tests pass), rewrite of removed APIs, autopsy again (5 of 5), `VERIFIED` (336 of 336 calls the same), then a quiet change that keeps every test green and is caught as `UNSAFE` (9 differences). It takes 1 to 2 minutes and needs network. Run it once before recording, then record it and speed that part up, or cut to the two verdict screens.
