@@ -36,7 +36,7 @@ TypeScript, Next.js, React, Tailwind CSS, acorn, Docker, GitHub REST API, OSV.de
 
 ## Links
 - Live app: https://web-production-a69e487a.up.railway.app
-- Code: https://github.com/nehaiqoo-source/reap
+- Code: https://github.com/Ankii1510/reap
 - Video: (YouTube link, added when uploaded)
 
 ## Notes for judges (do not need a login)
