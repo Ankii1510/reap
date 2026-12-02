@@ -40,4 +40,4 @@ TypeScript, Next.js, React, Tailwind CSS, acorn, Babel parser, Docker, GitHub RE
 - Video: (YouTube link, added when uploaded)
 
 ## Notes for judges (do not need a login)
-Open `/reap`, click `haunted-express`, click a zombie, scroll to Revive. Or paste any public repository URL. Verify needs Docker, so the home page explains how to run it with the skill.
+Open `/reap`, click `haunted-express`, click a zombie, scroll to Revive. Or paste any public repository URL. Verify needs Docker or your own machine, so the home page explains how to run it with the skill, and links a finished public GitHub Actions run: https://github.com/Ankii1510/reap/actions/runs/46922496615.

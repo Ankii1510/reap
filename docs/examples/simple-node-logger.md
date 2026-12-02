@@ -22,6 +22,8 @@ A real, abandoned npm library revived by Reap's Verify, in the Docker sandbox (n
 
 **What this does not prove.** The library's exports are factories that create loggers and files, so the generated-input comparison tells little about them. The 49 passing tests carry most of the evidence here. The report below says the same under "What this does not prove".
 
+**Same library in GitHub Actions.** [This public run](https://github.com/Ankii1510/reap/actions/runs/46922496615) used the skill, not the Docker worker, on a GitHub runner with Node 24 and the same seed (587998316): tests 45 to 49 of 49, 784 of 784 calls equal, Verified. It differs from the run above in two ways. The skill does not update dependencies, so the vulnerability counts stayed at 2 critical and 19 high and the score rose from 54 to 58 only. And the report says "Latest npm release: not found", because that lookup returned nothing there.
+
 **Run it yourself.** `npm run dev:worker` and `npm run dev:web` (needs Docker), open http://localhost:3000, paste the repository address and press "Begin the ritual". Run this library only in the sandbox: its functions write log files, so do not run Verify on it with the skill, which has no sandbox.
 
 ---

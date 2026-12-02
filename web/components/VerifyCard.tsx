@@ -50,6 +50,13 @@ export async function VerifyCard() {
             </li>
           </ol>
           <p className="text-muted">
+            To see a finished run without installing anything,{' '}
+            <a className="text-violet underline" href="https://github.com/Ankii1510/reap/actions/runs/46922496615">
+              open this public GitHub Actions run
+            </a>{' '}
+            of simple-node-logger (a library last released in 2021). Its report is at the bottom of that page.
+          </p>
+          <p className="text-muted">
             It needs no API key. It runs the library&apos;s code on your computer without a sandbox, so use it on code you would run anyway. More apps and steps are on the{' '}
             <Link href="/install" className="text-violet underline">
               Install page

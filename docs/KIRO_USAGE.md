@@ -58,3 +58,6 @@ Scan now reads 24 languages for long files and old comments, and dependency file
 
 ## Revive: named imports and bare references (added after the first release)
 `import { isString } from 'util'`, `const { F_OK } = require('fs')` and a bare use such as `list.filter(isString)` are now rewritten. A real bug was found on the way: a line like `import { isString, inspect } from 'util'` kept the dead name after the rewrite, and Node 25 stops such a file with "does not provide an export named 'isString'" (checked by hand). Dead names now leave the import line. The rewritten files are run on the Node 25 of the development machine, and compared with Node 22 and 24 in Docker.
+
+## Verify in GitHub Actions (added after the first release)
+`.github/workflows/reap-verify.yml` runs the reap-verify skill on any public repository in GitHub's runner. First public run: https://github.com/Ankii1510/reap/actions/runs/46922496615 (simple-node-logger, Verified, 784 of 784 calls equal). Only people with write access to the repository can start it, because it runs the code of the library it is given.
