@@ -25,7 +25,7 @@ metadata:
 1. `R revive . --check` prints one line and exits 1 when something needs fixing, 0 when not.
 2. `R revive .` prints a unified diff and writes nothing. **Show the diff to the user before you apply it.**
 3. `R revive . --apply` writes the files that the diff names. Then run the project's tests yourself.
-4. It rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings, by parsing the code. It never touches test files or TypeScript files.
+4. It rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings, by parsing the code. It reads JavaScript, JSX, TypeScript and TSX, keeps TypeScript type narrowing, and never touches test files or `.d.ts` files. A file that cannot be parsed is listed as left alone.
 5. This is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. When the user needs proof, use the `reap-verify` skill, which runs the tests and compares the old and new code on the same inputs.
 
 ## What you must not do

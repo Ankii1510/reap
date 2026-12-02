@@ -8,3 +8,4 @@
 - [x] 6. `.kiro/settings/mcp.json` and three hooks in `.kiro/hooks`. _Req: R5.4, R6_
 - [x] 7. README section and Kiro usage write-up. _Req: all_
 - [x] 8. Plugin in `plugins/reap/` (Kiro power in the Agent Plugins format, Claude Code plugin, bundled MCP server) with tests. _Written after the code, not before it. Importing it in the Kiro IDE is not checked._
+- [x] 9. TypeScript, TSX and JSX in Revive: Babel parser, ES imports, type-narrowing for `isError` and bare references, unused-import removal, compiler-checked tests, a Node 22 differential test, and a corpus run over about 4,600 real files. _Req: R3.6, R3.7. Written after the first release, not before it._

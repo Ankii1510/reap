@@ -31,10 +31,12 @@ Acceptance criteria:
 **User story:** As a developer, I want a patch for removed Node.js APIs, so that I can review it and apply it myself.
 Acceptance criteria:
 1. WHEN revive runs, THE tool SHALL print a unified diff that `git apply` accepts.
-2. THE tool SHALL NOT change test files, TypeScript files or files outside the given folder.
+2. THE tool SHALL NOT change test files, declaration files (`.d.ts`) or files outside the given folder.
 3. THE tool SHALL write files only when the caller passes `--apply` (CLI) or `apply: true` (MCP), and SHALL write only the files named in the patch.
 4. WHEN `--check` is given, THE tool SHALL write nothing, print one summary line, and exit with code 0 when nothing needs fixing and 1 when something does.
 5. WHEN revive runs on its own output, THE tool SHALL find nothing more to change.
+6. WHEN a file is JavaScript, JSX, TypeScript or TSX, THE tool SHALL read it, and the rewritten TypeScript SHALL compile under the TypeScript compiler wherever the original did, with the same type narrowing. _Added after the first release, when a TypeScript repository showed that the first version read only plain JavaScript._
+7. IF a file cannot be parsed, THEN THE tool SHALL leave it unchanged and list it as left alone.
 
 ### R4: Agent skill
 **User story:** As a user of any coding agent, I want a skill, so that my agent can use Reap without a server or a key.

@@ -1,8 +1,9 @@
 import { transformSource } from '@necromancer/shared/codemod';
 import { unifiedDiff } from './diff';
 
-/** Plain JavaScript files only. The parser cannot read TypeScript or JSX. */
-const REWRITABLE = /\.(js|cjs|mjs)$/;
+/** Files the rules read: JavaScript, JSX, TypeScript and TSX. Declaration files (`.d.ts`) hold no code. */
+const REWRITABLE = /\.(js|cjs|mjs|jsx|ts|tsx|mts|cts)$/;
+const DECLARATION = /\.d\.[cm]?ts$/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIR = /(^|\/)(__tests__|__mocks__|tests?|spec|e2e|fixtures?)\//;
 /** The words the codemod looks for. Files without any of them are not parsed. */
@@ -19,12 +20,10 @@ export interface ReviveResult {
   files: RevivedFile[];
   /** Total replacements per rule. */
   totals: Record<string, number>;
-  /** JavaScript files that were read. */
+  /** Files that were read: JavaScript, JSX, TypeScript and TSX, without tests and declaration files. */
   scanned: number;
-  /** Files that were left alone, with the reason. */
+  /** Files that were left alone, with the reason (for example a file that could not be parsed). */
   skipped: { path: string; reason: string }[];
-  /** TypeScript files that the rules cannot rewrite. */
-  typescriptFiles: number;
   /** One unified diff for all files, ready for `git apply`. Empty when nothing changed. */
   patch: string;
 }
@@ -38,19 +37,15 @@ export function isTestFile(path: string): boolean {
  * Reap worker. It only reads and rewrites text. Nothing is run, and test files are never touched.
  */
 export function revive(sources: ReadonlyMap<string, string>): ReviveResult {
-  const result: ReviveResult = { files: [], totals: {}, scanned: 0, skipped: [], typescriptFiles: 0, patch: '' };
+  const result: ReviveResult = { files: [], totals: {}, scanned: 0, skipped: [], patch: '' };
   const paths = [...sources.keys()].sort();
   const diffs: string[] = [];
   for (const path of paths) {
-    if (/\.[cm]?tsx?$|\.jsx$/.test(path)) {
-      if (!isTestFile(path)) result.typescriptFiles++;
-      continue;
-    }
-    if (!REWRITABLE.test(path) || isTestFile(path)) continue;
+    if (!REWRITABLE.test(path) || DECLARATION.test(path) || isTestFile(path)) continue;
     result.scanned++;
     const before = sources.get(path) as string;
     if (!HINT.test(before)) continue;
-    const out = transformSource(before);
+    const out = transformSource(before, { path });
     if (out.skipped) {
       result.skipped.push({ path, reason: out.skipped });
       continue;
@@ -65,14 +60,14 @@ export function revive(sources: ReadonlyMap<string, string>): ReviveResult {
 }
 
 /**
- * One line such as `util.isString x3, fs.F_OK x1 in 2 files.` or, when nothing was found, how many JavaScript files were
- * read. TypeScript files are never read by the rules, so the line says how many were left out.
+ * One line such as `util.isString x3, fs.F_OK x1 in 2 files.` or, when nothing was found, how many files were read.
+ * Files that could not be parsed are named in a second sentence, because nothing was checked in them.
  */
 export function summarizeRevive(r: ReviveResult): string {
-  const left = r.typescriptFiles > 0 ? ` ${r.typescriptFiles} TypeScript ${r.typescriptFiles === 1 ? 'file was' : 'files were'} not checked.` : '';
-  if (r.files.length === 0) return `No removed Node.js APIs were found in ${r.scanned} JavaScript ${r.scanned === 1 ? 'file' : 'files'}.${left}`;
+  const unread = r.skipped.length > 0 ? ` ${r.skipped.length} ${r.skipped.length === 1 ? 'file' : 'files'} could not be read by the parser and ${r.skipped.length === 1 ? 'was' : 'were'} left alone.` : '';
+  if (r.files.length === 0) return `No removed Node.js APIs were found in ${r.scanned} ${r.scanned === 1 ? 'file' : 'files'}.${unread}`;
   const rules = Object.entries(r.totals)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([k, n]) => `${k} x${n}`);
-  return `${rules.join(', ')} in ${r.files.length} ${r.files.length === 1 ? 'file' : 'files'}.${left}`;
+  return `${rules.join(', ')} in ${r.files.length} ${r.files.length === 1 ? 'file' : 'files'}.${unread}`;
 }

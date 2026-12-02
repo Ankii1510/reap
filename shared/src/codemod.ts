@@ -1,4 +1,5 @@
-import { parse } from 'acorn';
+import { parse as acornParse } from 'acorn';
+import { parse as babelParse, type ParserPlugin } from '@babel/parser';
 
 /**
  * Rewrites uses of Node.js APIs that newer Node versions removed or deprecated into equivalent code.
@@ -9,7 +10,15 @@ import { parse } from 'acorn';
  *   util.isBoolean, isNull, isNullOrUndefined, isNumber, isString, isSymbol, isUndefined, isFunction,
  *   isObject, isPrimitive, isRegExp, isDate, isError, isBuffer  (also through require('sys'))
  *   fs.F_OK, fs.R_OK, fs.W_OK, fs.X_OK  (deprecated in Node 24 with warning DEP0176, undefined in Node 25)
+ *
+ * Reads plain JavaScript with acorn, and TypeScript, TSX and JSX with Babel's parser. Both `require` and ES
+ * `import` (default, namespace and named, and `import x = require()`) are understood.
  */
+
+export interface TransformOptions {
+  /** Path of the file. Its ending decides which parser reads it (`.ts`, `.tsx`, `.jsx`, or plain JavaScript). */
+  path?: string;
+}
 
 export interface TransformResult {
   code: string;
@@ -25,17 +34,21 @@ interface N {
   end: number;
   [key: string]: unknown;
 }
-const isNode = (v: unknown): v is N => v !== null && typeof v === 'object' && typeof (v as N).type === 'string';
+const isNode = (v: unknown): v is N => v !== null && typeof v === 'object' && typeof (v as N).type === 'string' && typeof (v as N).start === 'number';
+
+/** A string literal node of either parser (`Literal` in acorn, `StringLiteral` in Babel). */
+const isStr = (n: unknown): n is N & { value: string } => isNode(n) && typeof n.value === 'string' && (n.type === 'Literal' || n.type === 'StringLiteral');
+const isPropertyNode = (n: N): boolean => n.type === 'Property' || n.type === 'ObjectProperty';
 
 type Cls = 'call' | 'eq' | 'and' | 'or';
 interface IsRule {
   cls: Cls;
   /** The argument text appears more than once, so it must be free of side effects. */
   dup: boolean;
-  build: (a: string) => string;
+  /** `types` is an expression that names `util.types` at the place of use. */
+  build: (a: string, types: string) => string;
 }
 
-const TYPES = "require('util').types";
 const IS_RULES: Record<string, IsRule> = {
   isBoolean: { cls: 'eq', dup: false, build: (a) => `typeof ${a} === 'boolean'` },
   isNull: { cls: 'eq', dup: false, build: (a) => `${a} === null` },
@@ -49,32 +62,51 @@ const IS_RULES: Record<string, IsRule> = {
   isPrimitive: { cls: 'or', dup: true, build: (a) => `${a} === null || (typeof ${a} !== 'object' && typeof ${a} !== 'function')` },
   // Same as Node 22's util.isError. A differential test against real Node 22 keeps this honest.
   isError: { cls: 'or', dup: true, build: (a) => `Object.prototype.toString.call(${a}) === '[object Error]' || ${a} instanceof Error` },
-  isRegExp: { cls: 'call', dup: false, build: (a) => `${TYPES}.isRegExp(${a})` },
-  isDate: { cls: 'call', dup: false, build: (a) => `${TYPES}.isDate(${a})` },
+  isRegExp: { cls: 'call', dup: false, build: (a, types) => `${types}.isRegExp(${a})` },
+  isDate: { cls: 'call', dup: false, build: (a, types) => `${types}.isDate(${a})` },
   isBuffer: { cls: 'call', dup: false, build: (a) => `Buffer.isBuffer(${a})` },
 };
+/** The type each helper narrows to in the Node.js type definitions. A rewrite in TypeScript must narrow the same way, or code after it stops compiling. */
+const GUARD: Record<string, string> = {
+  isBoolean: 'boolean', isNull: 'null', isNullOrUndefined: 'null | undefined', isNumber: 'number', isString: 'string', isSymbol: 'symbol',
+  isUndefined: 'undefined', isRegExp: 'RegExp', isDate: 'Date', isError: 'Error', isBuffer: 'Buffer',
+};
+
+/**
+ * The rule for a helper. `util.isError(x)` narrows `x` to `Error`, but a plain boolean expression does not, so in
+ * TypeScript it becomes a call of a small function with a type predicate. That also means `x` appears once.
+ */
+function ruleFor(name: string, ts: boolean): IsRule | undefined {
+  const rule = IS_RULES[name];
+  if (rule && ts && name === 'isError') {
+    return { cls: 'call', dup: false, build: (a) => `((v: unknown): v is Error => Object.prototype.toString.call(v) === '[object Error]' || v instanceof Error)(${a})` };
+  }
+  return rule;
+}
+
+/** A bare reference such as `list.filter(util.isString)` becomes a small function; in TypeScript it keeps the type predicate. */
+function bareFunction(name: string, rule: IsRule, types: string, ts: boolean): string {
+  if (!ts) return `(function (v) { return ${rule.build('v', types)}; })`;
+  const guard = GUARD[name];
+  return `((v: unknown)${guard ? `: v is ${guard}` : ''} => ${rule.build('v', types)})`;
+}
+
 const FS_CONSTANTS = new Set(['F_OK', 'R_OK', 'W_OK', 'X_OK']);
 
 type Target = 'util' | 'fs';
 const MODULE_TARGET: Record<string, Target> = { util: 'util', 'node:util': 'util', sys: 'util', fs: 'fs', 'node:fs': 'fs' };
 
+/** The name that `import { types as utilTypes }` gets when a file has no other way to reach `util.types`. */
+const TYPES_IMPORT_NAME = 'utilTypes';
+
 /** Operand types that can sit after `typeof`, before `===`, and so on without extra parentheses. */
 const TIGHT = new Set([
   'Identifier', 'MemberExpression', 'CallExpression', 'Literal', 'ThisExpression', 'ParenthesizedExpression',
   'TemplateLiteral', 'ArrayExpression', 'NewExpression', 'UnaryExpression', 'UpdateExpression',
+  'StringLiteral', 'NumericLiteral', 'BooleanLiteral', 'NullLiteral', 'RegExpLiteral', 'BigIntLiteral', 'TSNonNullExpression',
 ]);
 
-function children(n: N): N[] {
-  const out: N[] = [];
-  for (const k of Object.keys(n)) {
-    if (k === 'type' || k === 'start' || k === 'end') continue;
-    const v = n[k];
-    if (Array.isArray(v)) {
-      for (const c of v) if (isNode(c)) out.push(c);
-    } else if (isNode(v)) out.push(v);
-  }
-  return out;
-}
+const SKIP_KEYS = new Set(['type', 'start', 'end', 'loc', 'extra', 'range', 'leadingComments', 'trailingComments', 'innerComments', 'comments', 'tokens', 'errors']);
 
 interface Visit {
   node: N;
@@ -90,7 +122,7 @@ function walk(root: N): Visit[] {
     const v = stack.pop() as Visit;
     out.push(v);
     for (const k of Object.keys(v.node)) {
-      if (k === 'type' || k === 'start' || k === 'end') continue;
+      if (SKIP_KEYS.has(k)) continue;
       const val = v.node[k];
       if (Array.isArray(val)) {
         for (const c of val) if (isNode(c)) stack.push({ node: c, parent: v.node, key: k });
@@ -104,10 +136,11 @@ function patternNames(p: unknown): string[] {
   if (!isNode(p)) return [];
   switch (p.type) {
     case 'Identifier': return [p.name as string];
-    case 'ObjectPattern': return (p.properties as N[]).flatMap((x) => patternNames(x.type === 'Property' ? x.value : x.argument));
+    case 'ObjectPattern': return (p.properties as N[]).flatMap((x) => patternNames(isPropertyNode(x) ? x.value : x.argument));
     case 'ArrayPattern': return (p.elements as unknown[]).flatMap(patternNames);
     case 'AssignmentPattern': return patternNames(p.left);
     case 'RestElement': return patternNames(p.argument);
+    case 'TSParameterProperty': return patternNames(p.parameter);
     default: return [];
   }
 }
@@ -117,9 +150,8 @@ function requireTarget(n: unknown): Target | null {
   const callee = n.callee as N;
   const args = n.arguments as N[];
   if (callee.type !== 'Identifier' || callee.name !== 'require' || args.length !== 1) return null;
-  const a = args[0] as N;
-  if (a.type !== 'Literal' || typeof a.value !== 'string') return null;
-  return MODULE_TARGET[a.value] ?? null;
+  const a = args[0];
+  return isStr(a) ? (MODULE_TARGET[a.value] ?? null) : null;
 }
 
 const memberProp = (m: N): string | null => {
@@ -131,8 +163,10 @@ const memberProp = (m: N): string | null => {
 /** An expression that is safe to evaluate more than once. */
 function isSimple(n: N): boolean {
   switch (n.type) {
-    case 'Identifier': case 'ThisExpression': case 'Literal': return true;
-    case 'ParenthesizedExpression': return isSimple(n.expression as N);
+    case 'Identifier': case 'ThisExpression': case 'Literal': case 'StringLiteral': case 'NumericLiteral': case 'BooleanLiteral': case 'NullLiteral':
+      return true;
+    case 'ParenthesizedExpression': case 'TSNonNullExpression':
+      return isSimple(n.expression as N);
     case 'MemberExpression':
       return isSimple(n.object as N) && (n.computed ? isSimple(n.property as N) : true);
     default: return false;
@@ -152,7 +186,7 @@ function safeInParent(cls: Cls, parent: N | null, key: string | null): boolean {
       return key === 'test';
     case 'VariableDeclarator': return key === 'init';
     case 'AssignmentExpression': return key === 'right';
-    case 'Property': return key === 'value';
+    case 'Property': case 'ObjectProperty': return key === 'value';
     case 'CallExpression': case 'NewExpression': return key === 'arguments';
     case 'ArrowFunctionExpression': return key === 'body';
     case 'LogicalExpression': {
@@ -170,6 +204,8 @@ interface Edit {
   end: number;
   text: string;
   rule: string;
+  /** The name of the `util` or `fs` binding that this edit stopped using, so that an import that is now unused can go. */
+  binding?: string;
 }
 
 interface Decl {
@@ -177,8 +213,17 @@ interface Decl {
   target?: Target;
 }
 
+interface LocalFn {
+  prop: string;
+  target: Target;
+  /** How the function got into this file. */
+  origin: 'require' | 'import';
+  /** The module text of the import, such as `node:util`. */
+  spec: string;
+}
+
 /** One pass: finds replacements in `src`. Returns an empty list when nothing applies. */
-function findEdits(src: string, ast: N): Edit[] {
+function findEdits(src: string, ast: N, ts: boolean): Edit[] {
   const visits = walk(ast);
 
   // --- declarations and assignments, to know which names really mean the core modules ---
@@ -189,7 +234,12 @@ function findEdits(src: string, ast: N): Edit[] {
     else decls.set(name, [d]);
   };
   const assigns = new Map<string, (Target | 'other')[]>();
-  const localFns = new Map<string, { prop: string; target: Target }>();
+  const localFns = new Map<string, LocalFn>();
+  const moduleOf = (lit: unknown): { target: Target; spec: string } | null => (isStr(lit) && MODULE_TARGET[lit.value] ? { target: MODULE_TARGET[lit.value] as Target, spec: lit.value } : null);
+  const requireSpec = (n: unknown): string => {
+    const arg = (n as N).arguments as N[];
+    return (arg[0] as N & { value: string }).value;
+  };
 
   for (const { node: n } of visits) {
     switch (n.type) {
@@ -199,35 +249,36 @@ function findEdits(src: string, ast: N): Edit[] {
         if (id.type === 'Identifier') {
           const t = requireTarget(init);
           if (t) addDecl(id.name as string, { kind: 'require', target: t });
-          else if (init === null) addDecl(id.name as string, { kind: 'bare' });
+          else if (init === null || init === undefined) addDecl(id.name as string, { kind: 'bare' });
           else if (isNode(init) && init.type === 'MemberExpression') {
             const t2 = requireTarget(init.object);
             const prop = memberProp(init);
             if (t2 && prop) {
-              localFns.set(id.name as string, { prop, target: t2 });
+              localFns.set(id.name as string, { prop, target: t2, origin: 'require', spec: requireSpec(init.object) });
               addDecl(id.name as string, { kind: 'other' });
             } else addDecl(id.name as string, { kind: 'other' });
           } else addDecl(id.name as string, { kind: 'other' });
         } else if (id.type === 'ObjectPattern' && requireTarget(init)) {
           const t = requireTarget(init) as Target;
           for (const prop of id.properties as N[]) {
-            if (prop.type !== 'Property' || prop.computed) {
-              for (const name of patternNames(prop.type === 'Property' ? prop.value : prop.argument)) addDecl(name, { kind: 'other' });
+            if (!isPropertyNode(prop) || prop.computed) {
+              for (const name of patternNames(isPropertyNode(prop) ? prop.value : prop.argument)) addDecl(name, { kind: 'other' });
               continue;
             }
             const key = prop.key as N;
             const value = prop.value as N;
             if (key.type === 'Identifier' && value.type === 'Identifier') {
-              localFns.set(value.name as string, { prop: key.name as string, target: t });
+              localFns.set(value.name as string, { prop: key.name as string, target: t, origin: 'require', spec: requireSpec(init) });
               addDecl(value.name as string, { kind: 'other' });
             } else for (const name of patternNames(value)) addDecl(name, { kind: 'other' });
           }
         } else for (const name of patternNames(id)) addDecl(name, { kind: 'other' });
         break;
       }
-      case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': {
+      case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression':
+      case 'ClassMethod': case 'ClassPrivateMethod': case 'ObjectMethod': case 'TSDeclareMethod': case 'TSDeclareFunction': {
         if (isNode(n.id)) addDecl(n.id.name as string, { kind: 'other' });
-        for (const p of n.params as N[]) for (const name of patternNames(p)) addDecl(name, { kind: 'other' });
+        for (const p of (n.params as N[]) ?? []) for (const name of patternNames(p)) addDecl(name, { kind: 'other' });
         break;
       }
       case 'ClassDeclaration': case 'ClassExpression':
@@ -236,9 +287,31 @@ function findEdits(src: string, ast: N): Edit[] {
       case 'CatchClause':
         for (const name of patternNames(n.param)) addDecl(name, { kind: 'other' });
         break;
-      case 'ImportDeclaration':
-        for (const s of n.specifiers as N[]) addDecl((s.local as N).name as string, { kind: 'other' });
+      case 'ImportDeclaration': {
+        const mod = moduleOf(n.source);
+        const typeOnly = n.importKind === 'type' || n.importKind === 'typeof';
+        for (const sp of n.specifiers as N[]) {
+          const local = (sp.local as N).name as string;
+          if (!mod || typeOnly || sp.importKind === 'type' || sp.importKind === 'typeof') {
+            addDecl(local, { kind: 'other' });
+          } else if (sp.type === 'ImportSpecifier') {
+            const imported = sp.imported as N;
+            const prop = (imported.type === 'Identifier' ? imported.name : imported.value) as string;
+            localFns.set(local, { prop, target: mod.target, origin: 'import', spec: mod.spec });
+            addDecl(local, { kind: 'other' });
+          } else {
+            // default import (`import util from 'util'`) or namespace import (`import * as util from 'util'`)
+            addDecl(local, { kind: 'require', target: mod.target });
+          }
+        }
         break;
+      }
+      case 'TSImportEqualsDeclaration': {
+        const ref = n.moduleReference as N | undefined;
+        const mod = ref?.type === 'TSExternalModuleReference' && n.importKind !== 'type' ? moduleOf(ref.expression) : null;
+        addDecl((n.id as N).name as string, mod ? { kind: 'require', target: mod.target } : { kind: 'other' });
+        break;
+      }
       case 'AssignmentExpression': {
         const left = n.left as N;
         if (left.type === 'Identifier') {
@@ -277,7 +350,7 @@ function findEdits(src: string, ast: N): Edit[] {
     }
     return targets.size === 1 ? ([...targets][0] as Target) : null;
   };
-  const localTarget = (name: string): { prop: string; target: Target } | null => {
+  const localTarget = (name: string): LocalFn | null => {
     const l = localFns.get(name);
     if (!l) return null;
     if ((decls.get(name) ?? []).length !== 1 || (assigns.get(name) ?? []).length > 0) return null;
@@ -301,6 +374,10 @@ function findEdits(src: string, ast: N): Edit[] {
     }
   }
 
+  const typesNameTaken = visits.some((v) => v.node.type === 'Identifier' && v.node.name === TYPES_IMPORT_NAME);
+  const imports = (ast.body as N[]).filter((s) => s.type === 'ImportDeclaration');
+  let typesImportSpec: string | null = null;
+
   const edits: Edit[] = [];
 
   const argText = (arg: N): string => {
@@ -308,15 +385,37 @@ function findEdits(src: string, ast: N): Edit[] {
     return TIGHT.has(arg.type) ? t : `(${t})`;
   };
 
-  const replaceCall = (v: Visit, call: N, name: string): void => {
-    const rule = IS_RULES[name];
+  /** The expression that names `util.types` where `callee` is used, or null when this file has no safe way to reach it. */
+  const typesFor = (callee: N): string | null => {
+    if (callee.type === 'MemberExpression') {
+      const obj = callee.object as N;
+      return obj.type === 'Identifier' ? `${obj.name as string}.types` : `${src.slice(obj.start, obj.end)}.types`;
+    }
+    const l = localTarget(callee.name as string);
+    if (!l) return null;
+    if (l.origin === 'require') return `require(${JSON.stringify(l.spec).replace(/^"|"$/g, "'")}).types`;
+    if (typesNameTaken || imports.length === 0) return null;
+    typesImportSpec = l.spec === 'sys' ? 'util' : l.spec;
+    return TYPES_IMPORT_NAME;
+  };
+
+  const bindingOf = (callee: N): string | undefined => {
+    if (callee.type === 'Identifier') return callee.name as string;
+    const obj = callee.object as N;
+    return obj.type === 'Identifier' ? (obj.name as string) : undefined;
+  };
+
+  const replaceCall = (v: Visit, call: N, name: string, callee: N): void => {
+    const rule = ruleFor(name, ts);
     const args = call.arguments as N[];
     if (!rule || args.length !== 1 || (args[0] as N).type === 'SpreadElement') return;
     const arg = args[0] as N;
     if (rule.dup && !isSimple(arg)) return;
-    const body = rule.build(argText(arg));
+    const types = rule.cls === 'call' && (name === 'isRegExp' || name === 'isDate') ? typesFor(callee) : '';
+    if (types === null) return;
+    const body = rule.build(argText(arg), types);
     const text = safeInParent(rule.cls, v.parent, v.key) ? body : `(${body})`;
-    edits.push({ start: call.start, end: call.end, text, rule: `util.${name}` });
+    edits.push({ start: call.start, end: call.end, text, rule: `util.${name}`, binding: bindingOf(callee) });
   };
 
   for (const v of visits) {
@@ -329,11 +428,11 @@ function findEdits(src: string, ast: N): Edit[] {
         const obj = callee.object as N;
         if (prop && IS_RULES[prop] && targetOfObject(obj) === 'util') {
           if (obj.type === 'Identifier' && patched.has(obj.name as string)) continue;
-          replaceCall(v, n, prop);
+          replaceCall(v, n, prop, callee);
         }
       } else if (callee.type === 'Identifier') {
         const l = localTarget(callee.name as string);
-        if (l && l.target === 'util' && IS_RULES[l.prop]) replaceCall(v, n, l.prop);
+        if (l && l.target === 'util' && IS_RULES[l.prop]) replaceCall(v, n, l.prop, callee);
       }
     }
 
@@ -350,7 +449,7 @@ function findEdits(src: string, ast: N): Edit[] {
 
       if (target === 'fs' && FS_CONSTANTS.has(prop)) {
         if (obj.type === 'Identifier' && patched.has(obj.name as string)) continue;
-        edits.push({ start: n.start, end: n.end, text: `${src.slice(obj.start, obj.end)}.constants.${prop}`, rule: `fs.${prop}` });
+        edits.push({ start: n.start, end: n.end, text: `${src.slice(obj.start, obj.end)}.constants.${prop}`, rule: `fs.${prop}`, binding: obj.type === 'Identifier' ? (obj.name as string) : undefined });
       }
 
       // A reference such as `list.filter(util.isString)`, not a call.
@@ -358,9 +457,16 @@ function findEdits(src: string, ast: N): Edit[] {
       if (target === 'util' && IS_RULES[prop] && !isCallee) {
         if (obj.type === 'Identifier' && patched.has(obj.name as string)) continue;
         const rule = IS_RULES[prop] as IsRule;
-        edits.push({ start: n.start, end: n.end, text: `(function (v) { return ${rule.build('v')}; })`, rule: `util.${prop}` });
+        const types = prop === 'isRegExp' || prop === 'isDate' ? typesFor(n) : '';
+        if (types === null) continue;
+        edits.push({ start: n.start, end: n.end, text: bareFunction(prop, rule, types, ts), rule: `util.${prop}`, binding: obj.type === 'Identifier' ? (obj.name as string) : undefined });
       }
     }
+  }
+
+  if (typesImportSpec !== null && edits.length > 0) {
+    const last = imports[imports.length - 1] as N;
+    edits.push({ start: last.end, end: last.end, text: `\nimport { types as ${TYPES_IMPORT_NAME} } from '${typesImportSpec}';`, rule: 'import' });
   }
   return edits;
 }
@@ -379,10 +485,20 @@ function selectEdits(edits: Edit[]): Edit[] {
   return out;
 }
 
-function parseSource(src: string): N | null {
+type Dialect = 'js' | 'ts' | 'tsx' | 'jsx';
+
+function dialectOf(path: string | undefined): Dialect {
+  if (!path) return 'js';
+  if (/\.(ts|mts|cts)$/.test(path)) return 'ts';
+  if (/\.tsx$/.test(path)) return 'tsx';
+  if (/\.jsx$/.test(path)) return 'jsx';
+  return 'js';
+}
+
+function parseWithAcorn(src: string): N | null {
   for (const sourceType of ['script', 'module'] as const) {
     try {
-      return parse(src, {
+      return acornParse(src, {
         ecmaVersion: 'latest', sourceType, allowHashBang: true, allowReturnOutsideFunction: true, preserveParens: true,
       }) as unknown as N;
     } catch {
@@ -392,21 +508,90 @@ function parseSource(src: string): N | null {
   return null;
 }
 
+function parseWithBabel(src: string, dialect: Exclude<Dialect, 'js'> | 'js'): N | null {
+  const base: ParserPlugin[] = dialect === 'ts' ? ['typescript'] : dialect === 'tsx' ? ['typescript', 'jsx'] : ['jsx'];
+  // Decorators (Angular, Nest) are tried first. Plain files without them parse under either set.
+  for (const plugins of [[...base, 'decorators-legacy'], base] as ParserPlugin[][]) {
+    try {
+      return babelParse(src, {
+        sourceType: 'unambiguous',
+        plugins,
+        createParenthesizedExpressions: true,
+        allowReturnOutsideFunction: true,
+        allowAwaitOutsideFunction: true,
+        errorRecovery: false,
+      }).program as unknown as N;
+    } catch {
+      // try the next plugin set
+    }
+  }
+  return null;
+}
+
+/** Plain JavaScript goes to acorn, and to Babel (with JSX) only when acorn cannot read it, as with React code in `.js` files. */
+function parseSource(src: string, dialect: Dialect): N | null {
+  if (dialect === 'js') return parseWithAcorn(src) ?? parseWithBabel(src, 'jsx');
+  return parseWithBabel(src, dialect);
+}
+
+/**
+ * Removes `import util from 'util'`-style lines that this rewrite left without any use. Only a whole import of
+ * `util`, `fs` or `sys` is removed, only when every name in it was one we stopped using, and only when the name
+ * appears nowhere else in the file. A partly used import stays as it is.
+ */
+function pruneImports(code: string, dialect: Dialect, touched: ReadonlySet<string>): string {
+  if (touched.size === 0) return code;
+  const ast = parseSource(code, dialect);
+  if (!ast) return code;
+  const candidates: { start: number; end: number; names: string[] }[] = [];
+  for (const s of ast.body as N[]) {
+    if (s.type === 'ImportDeclaration' && isStr(s.source) && MODULE_TARGET[s.source.value] && s.importKind !== 'type' && s.importKind !== 'typeof') {
+      const names = (s.specifiers as N[]).map((sp) => (sp.local as N).name as string);
+      if (names.length > 0 && names.every((x) => touched.has(x))) candidates.push({ start: s.start, end: s.end, names });
+    } else if (s.type === 'TSImportEqualsDeclaration' && s.importKind !== 'type') {
+      const ref = s.moduleReference as N | undefined;
+      const name = (s.id as N).name as string;
+      if (ref?.type === 'TSExternalModuleReference' && isStr(ref.expression) && MODULE_TARGET[ref.expression.value] && touched.has(name)) candidates.push({ start: s.start, end: s.end, names: [name] });
+    }
+  }
+  if (candidates.length === 0) return code;
+  const used = new Map<string, number>();
+  for (const { node } of walk(ast)) {
+    if ((node.type !== 'Identifier' && node.type !== 'JSXIdentifier') || typeof node.name !== 'string') continue;
+    if (candidates.some((c) => node.start >= c.start && node.end <= c.end)) continue;
+    used.set(node.name, (used.get(node.name) ?? 0) + 1);
+  }
+  let out = code;
+  for (const c of candidates.filter((x) => x.names.every((nm) => !used.has(nm))).sort((a, b) => b.start - a.start)) {
+    let end = c.end;
+    if (out[end] === '\r') end++;
+    if (out[end] === '\n') end++;
+    out = out.slice(0, c.start) + out.slice(end);
+  }
+  return out;
+}
+
 const MAX_PASSES = 6;
 
-export function transformSource(source: string): TransformResult {
+export function transformSource(source: string, options: TransformOptions = {}): TransformResult {
+  const dialect = dialectOf(options.path);
   const changes: Record<string, number> = {};
+  const touched = new Set<string>();
   let code = source;
   for (let pass = 0; pass < MAX_PASSES; pass++) {
-    const ast = parseSource(code);
+    const ast = parseSource(code, dialect);
     if (!ast) return pass === 0 ? { code: source, changes: {}, skipped: 'could not be parsed' } : { code: source, changes: {}, skipped: 'produced invalid code' };
-    const edits = selectEdits(findEdits(code, ast));
+    const edits = selectEdits(findEdits(code, ast, dialect === 'ts' || dialect === 'tsx'));
     if (edits.length === 0) break;
     for (const e of edits.sort((a, b) => b.start - a.start)) {
       code = code.slice(0, e.start) + e.text + code.slice(e.end);
-      changes[e.rule] = (changes[e.rule] ?? 0) + 1;
+      if (e.rule !== 'import') changes[e.rule] = (changes[e.rule] ?? 0) + 1;
+      if (e.binding) touched.add(e.binding);
     }
   }
-  if (code !== source && !parseSource(code)) return { code: source, changes: {}, skipped: 'produced invalid code' };
+  if (code !== source) {
+    code = pruneImports(code, dialect, touched);
+    if (!parseSource(code, dialect)) return { code: source, changes: {}, skipped: 'produced invalid code' };
+  }
   return { code, changes };
 }

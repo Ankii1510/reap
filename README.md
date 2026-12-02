@@ -17,7 +17,7 @@ Three steps, one name:
 
 ## Scan
 
-Paste any public JavaScript or TypeScript repository, or pick one of three bundled samples.
+Paste any public JavaScript or TypeScript repository, or pick one of four bundled samples.
 
 | Creature | What it is |
 | --- | --- |
@@ -34,12 +34,13 @@ Click a creature to see the path, why it was flagged and a command you can copy 
 - Without a token GitHub allows 60 requests an hour per connection. A scan uses 2 to 17. The number of file ages looked up is capped.
 - At most 400 source files of at most 300 KB are read per repository.
 - It understands monorepos (one `package.json` and `tsconfig.json` per package) and `tsconfig` path aliases, but not `extends` or bundler aliases.
+- Revive handles `util.is*` through `require`, default, namespace and named imports. It does not rewrite `import { F_OK } from 'fs'` (a bare name), a bare reference to a named import (`list.filter(isString)`), or a file the parser cannot read (it says so).
 
 ## Revive
 
 ![Revive shows a patch for removed Node.js APIs](docs/screenshots/reap-revive.png)
 
-Revive rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings. It parses the code with `acorn`, changes only the exact ranges it understands, and prints a unified diff that `git apply` accepts (a property test applies random diffs with the real `git`). It never touches test files or TypeScript. It is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. For proof, use Verify.
+Revive rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings. It reads JavaScript with `acorn` and TypeScript, TSX and JSX with Babel's parser, understands `require` and ES `import` (default, namespace, named, and `import x = require()`), changes only the exact ranges it understands, and prints a unified diff that `git apply` accepts (a property test applies random diffs with the real `git`). In TypeScript the result keeps the type narrowing of the original (`util.isError(e)` becomes a call with a type predicate), is checked with the real TypeScript compiler, and a now-unused `import util from 'util'` line is removed. It never touches test files or `.d.ts` files. It is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. For proof, use Verify.
 
 ## Verify
 

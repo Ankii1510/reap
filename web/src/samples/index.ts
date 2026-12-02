@@ -101,4 +101,21 @@ const cliTool = sample({
   dates: { 'lib/commands/generate.js': '2020-03-22', 'lib/old-parser.js': '2018-07-14' },
 });
 
-export const SAMPLES: readonly Sample[] = [expressApp, reactApp, cliTool];
+
+const legacyTs = sample({
+  id: 'legacy-ts',
+  name: 'sample/legacy-ts',
+  blurb: 'A TypeScript service that still calls util.isString and fs.F_OK.',
+  files: {
+    'package.json': JSON.stringify({ name: 'legacy-ts', main: 'dist/index.js', scripts: { build: 'tsc' }, dependencies: { lodash: '4.17.15' }, devDependencies: { '@types/node': '^20.0.0', typescript: '^5.4.0' } }, null, 2),
+    'tsconfig.json': '{\n  "compilerOptions": { "strict": true, "outDir": "dist", "rootDir": "src", "module": "commonjs", "target": "es2020", "esModuleInterop": true, "types": ["node"] },\n  "include": ["src"]\n}\n',
+    'src/index.ts': "import util from 'node:util';\nimport { describe } from './guards';\nimport { readable } from './files';\n\nexport function handle(input: unknown): string {\n  if (util.isString(input)) return input.trim();\n  if (util.isNumber(input)) return String(input + 1);\n  return describe(input);\n}\n\nexport { readable };\nexport const inspect = util.inspect;\n",
+    'src/guards.ts': "import { isError, isFunction, isRegExp, inspect } from 'util';\n\nexport function describe(value: unknown): string {\n  if (isError(value)) return value.message;\n  if (isRegExp(value)) return `pattern ${value.source}`;\n  if (isFunction(value)) return 'function';\n  return inspect(value);\n}\n",
+    'src/files.ts': "import * as fs from 'fs';\n\n// TODO: use fs.promises.access instead\nexport function readable(path: string): boolean {\n  try {\n    fs.accessSync(path, fs.F_OK | fs.R_OK);\n    return true;\n  } catch {\n    return false;\n  }\n}\n",
+    'src/old-helpers.ts': "export const unused = (n: number): number => n * 2;\n",
+    'src/index.test.ts': "import util from 'node:util';\nimport { handle } from './index';\nexport const ok = util.isString(handle('x'));\n",
+  },
+  dates: { 'src/files.ts': '2020-06-01' },
+});
+
+export const SAMPLES: readonly Sample[] = [expressApp, reactApp, cliTool, legacyTs];

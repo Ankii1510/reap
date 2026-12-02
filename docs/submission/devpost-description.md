@@ -9,7 +9,7 @@ Every old project is a small graveyard. Files nobody imports, packages with know
 
 ## What it does
 **Reap** scans any public GitHub repository, in the browser, with no server and no key. Unused files become tombstones, vulnerable dependencies become zombies, files over 400 lines become haunted houses, and old TODO, FIXME and HACK comments become ghosts. Click one to see why it was flagged and copy the command that deals with it (`git rm`, `npm uninstall`). Export it all as a Markdown checklist.
-**Revive** rewrites Node.js APIs that newer versions removed (`util.isString`, `fs.F_OK` and friends) by parsing the code, never touching tests, and gives a `git apply` patch. It says plainly that the patch was not executed.
+**Revive** rewrites Node.js APIs that newer versions removed (`util.isString`, `fs.F_OK` and friends) by parsing the code (JavaScript, TypeScript, TSX and JSX), never touching tests, keeping TypeScript type narrowing, and gives a `git apply` patch. It says plainly that the patch was not executed.
 **Verify** is the proof step. It revives an abandoned npm library, then runs the original and the revived code on the same generated inputs and reports `VERIFIED`, `UNSAFE` or `INCONCLUSIVE`, with every number taken from a measurement. It runs in Docker sandboxes with no network, or as an agent skill on your own machine.
 Everything also works inside Kiro and other agents: three skills, an MCP server with three tools, hooks, and a plugin (a Kiro power in the Agent Plugins format, which also installs in Claude Code).
 
@@ -32,7 +32,7 @@ Writing the requirement first ("never write outside the folder") produced the ho
 Per-line comment age, more removed-API rules, a hosted Verify worker, and trying the plugin in more agents.
 
 ## Built with
-TypeScript, Next.js, React, Tailwind CSS, acorn, Docker, GitHub REST API, OSV.dev, Model Context Protocol, fast-check, Vitest, Kiro
+TypeScript, Next.js, React, Tailwind CSS, acorn, Babel parser, Docker, GitHub REST API, OSV.dev, Model Context Protocol, fast-check, Vitest, Kiro
 
 ## Links
 - Live app: https://reap-web-live.vercel.app
