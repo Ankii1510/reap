@@ -22008,6 +22008,9 @@ async function analyze(snap, opts) {
   const findings = [];
   const progress = opts.onProgress ?? (() => void 0);
   const sources = new Map([...snap.sources].filter(([p]) => isSourcePath(p)));
+  if (sources.size === 0 && snap.skippedFiles === 0) {
+    notes.push(`No JavaScript or TypeScript files were found among the ${snap.paths.length} files of this repository, so there was nothing to read. Reap reads .js, .jsx, .ts, .tsx, .mjs and .cjs files and npm dependencies. A repository in another language is not supported, and an empty result here does not mean that it is clean.`);
+  }
   progress({ step: "Following imports" });
   const allPaths = new Set(snap.paths);
   const tsconfigTexts = new Map(snap.tsconfigs ?? []);

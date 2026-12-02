@@ -398,3 +398,34 @@ describe('repositories with several packages', () => {
     expect(r.findings.filter((f) => f.kind === 'unused-file').length).toBeGreaterThan(2);
   });
 });
+
+describe('repositories without JavaScript or TypeScript', () => {
+  const snap = (extra: Partial<Parameters<typeof analyze>[0]> = {}) => ({
+    name: 'other/python',
+    paths: ['setup.py', 'src/app.py', 'README.md', 'tests/test_app.py'],
+    sources: new Map<string, string>(),
+    skippedFiles: 0,
+    lastChanged: () => Promise.resolve(null),
+    ...extra,
+  });
+
+  it('says that there was nothing to read, and that an empty result is not a clean bill of health', async () => {
+    const r = await analyze(snap(), { fetch: noNetwork });
+    expect(r.findings).toEqual([]);
+    expect(r.stats.sourceFiles).toBe(0);
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]).toMatch(/No JavaScript or TypeScript files were found among the 4 files/);
+    expect(r.notes[0]).toMatch(/does not mean that it is clean/);
+  });
+
+  it('does not say it when the JavaScript files were only too large to read', async () => {
+    const r = await analyze(snap({ skippedFiles: 3 }), { fetch: noNetwork });
+    expect(r.notes.join(' ')).not.toMatch(/No JavaScript or TypeScript files/);
+    expect(r.notes.join(' ')).toMatch(/too large or too many/);
+  });
+
+  it('does not say it for a repository that has JavaScript', async () => {
+    const r = await analyze(snap({ sources: new Map([['a.js', 'x\n']]), paths: ['a.js'] }), { fetch: noNetwork });
+    expect(r.notes.join(' ')).not.toMatch(/No JavaScript or TypeScript files/);
+  });
+});

@@ -144,6 +144,24 @@ export function ReapApp() {
 
 function Results({ result, sources, selected, onSelect, headingRef }: { result: ScanResult; sources: ReadonlyMap<string, string>; selected: Finding | null; onSelect: (f: Finding | null) => void; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const counts = KIND_ORDER.map((k) => ({ kind: k, n: result.findings.filter((f) => f.kind === k).length }));
+  // A repository with no JavaScript or TypeScript has nothing to scan. Say that, instead of showing an empty map as if it were clean.
+  if (result.stats.sourceFiles === 0 && result.stats.skippedFiles === 0) {
+    return (
+      <section aria-labelledby="results-title" className="space-y-5">
+        <h2 id="results-title" ref={headingRef} tabIndex={-1} className="font-display text-2xl text-text outline-none [overflow-wrap:anywhere]">
+          {result.repo}
+        </h2>
+        <div role="status" className="necro-pop rounded-2xl border-2 border-warn bg-surface p-5 text-text">
+          <p className="font-display text-xl">Nothing to read here.</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Reap found no JavaScript or TypeScript files among the {result.stats.treeFiles} files of this repository. It reads <code className="font-mono text-text">.js</code>, <code className="font-mono text-text">.jsx</code>,{' '}
+            <code className="font-mono text-text">.ts</code>, <code className="font-mono text-text">.tsx</code>, <code className="font-mono text-text">.mjs</code> and <code className="font-mono text-text">.cjs</code> files and npm dependencies, so a repository written in
+            another language (Python, Rust, Go, Java and so on) cannot be scanned. This is not a sign that the repository is clean. Try a JavaScript or TypeScript repository, or one of the samples above.
+          </p>
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="results-title" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">

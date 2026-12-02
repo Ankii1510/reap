@@ -52,6 +52,9 @@ export async function analyze(snap: RepoSnapshot, opts: AnalyzeOptions): Promise
   const findings: Finding[] = [];
   const progress = opts.onProgress ?? (() => undefined);
   const sources = new Map([...snap.sources].filter(([p]) => isSourcePath(p)));
+  if (sources.size === 0 && snap.skippedFiles === 0) {
+    notes.push(`No JavaScript or TypeScript files were found among the ${snap.paths.length} files of this repository, so there was nothing to read. Reap reads .js, .jsx, .ts, .tsx, .mjs and .cjs files and npm dependencies. A repository in another language is not supported, and an empty result here does not mean that it is clean.`);
+  }
 
   // Unused files: nothing that starts a program, a test or a build can reach them through imports.
   progress({ step: 'Following imports' });
