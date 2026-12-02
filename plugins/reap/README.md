@@ -21,7 +21,7 @@ Nothing here needs an API key or Docker. The folder is generated: run `npm run s
 /plugin install reap@reap-marketplace
 ```
 
-**Any other agent that supports Agent Skills.** Copy the folders in `skills/` into the agent's skills folder (for example `.kiro/skills/`, `.claude/skills/` or `.agents/skills/`).
+**Any other agent that supports Agent Skills.** Run `npx skills add Ankii1510/reap`, or copy the folders in `skills/` into the agent's skills folder (for example `.kiro/skills/`, `.claude/skills/` or `.agents/skills/`).
 
 **Any MCP client.** Add this to its MCP configuration, with the real path:
 ```json

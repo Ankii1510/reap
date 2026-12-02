@@ -63,6 +63,15 @@ The web version needs Docker. Engines (pick one in `.env`):
 
 ## Use Reap in Kiro and other agents
 
+Install the skills into a project with one command, then ask your agent in plain words ("find dead code in this project", "fix the removed Node APIs", "revive this library and prove nothing changed"):
+
+```bash
+npx skills add Ankii1510/reap                    # pick the skills and your agent from a list
+npx skills add Ankii1510/reap --skill reap --agent kiro-cli -y   # only Scan and Revive, for Kiro, no questions
+```
+
+It copies the skill into the project (for Kiro, `.kiro/skills/reap`). The script inside needs only Node.js 18 or newer.
+
 Nothing here needs a key or Docker. Scan and Revive only read files. Verify runs the library's own tests, so use it on code you would run yourself.
 
 | What | Where |
