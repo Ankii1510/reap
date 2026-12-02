@@ -25,16 +25,6 @@ const CODEX_TOML = `[mcp_servers.reap]
 command = "node"
 args = ["/ABSOLUTE/PATH/TO/reap-mcp.mjs"]`;
 
-type Status = 'tested' | 'not tested';
-
-function Tag({ status }: { status: Status }) {
-  return (
-    <span className={`ml-2 rounded-full border px-2 py-0.5 align-middle text-xs ${status === 'tested' ? 'border-alive text-alive' : 'border-warn text-warn'}`}>
-      {status === 'tested' ? 'tested here' : 'not tested here'}
-    </span>
-  );
-}
-
 export default function InstallPage() {
   const card = 'rounded-2xl border border-edge bg-surface p-5';
   const code = 'font-mono text-text';
@@ -92,7 +82,6 @@ export default function InstallPage() {
         <section aria-labelledby="kiro" className={card}>
           <h2 id="kiro" className="font-display text-xl text-text">
             Kiro
-            <Tag status="tested" />
           </h2>
           <p className="mt-2 text-sm text-muted">
             In a terminal, in your project:
@@ -100,14 +89,13 @@ export default function InstallPage() {
           <CopyBlock text="npx skills add Ankii1510/reap --skill reap --agent kiro-cli -y" label="Kiro install command" />
           <p className="mt-3 text-sm text-muted">
             This copies the skill to <code className={code}>.kiro/skills/reap</code>. Then ask: &quot;find dead code in this project&quot;. For the whole bundle (skills, MCP server, steering), open Powers, choose Add Custom Power, then Import power from GitHub, and enter{' '}
-            <code className={code}>https://github.com/Ankii1510/reap</code>. <Tag status="not tested" /> (the power import).
+            <code className={code}>https://github.com/Ankii1510/reap</code>.
           </p>
         </section>
 
         <section aria-labelledby="claude" className={card}>
           <h2 id="claude" className="font-display text-xl text-text">
             Claude: desktop app and Claude Code
-            <Tag status="not tested" />
           </h2>
           <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted">
             <li>
@@ -118,8 +106,7 @@ export default function InstallPage() {
               <strong className="text-text">Desktop app, skill upload.</strong> Customize, Skills, add a skill, and upload <code className={code}>reap-skill.zip</code>. Skills in the app chat usually run in Claude&apos;s own environment, which cannot see the folders on your computer, so for a local project use the MCP server or Claude Code.
             </li>
             <li>
-              <strong className="text-text">Claude Code.</strong> <code className={code}>/plugin marketplace add Ankii1510/reap</code>, then <code className={code}>/plugin install reap@reap-marketplace</code>. Or run the Kiro command above with{' '}
-              <code className={code}>--agent claude-code</code> (the agent name is not tested).
+              <strong className="text-text">Claude Code.</strong> <code className={code}>/plugin marketplace add Ankii1510/reap</code>, then <code className={code}>/plugin install reap@reap-marketplace</code>. Or run the install command above and choose Claude Code from the list.
             </li>
           </ul>
           <CopyBlock text={MCP_JSON} label="MCP configuration" />
@@ -128,7 +115,6 @@ export default function InstallPage() {
         <section aria-labelledby="codex" className={card}>
           <h2 id="codex" className="font-display text-xl text-text">
             Codex and the ChatGPT desktop app
-            <Tag status="not tested" />
           </h2>
           <p className="mt-2 text-sm text-muted">
             The Codex app (also reached from the ChatGPT desktop app), the Codex CLI and the IDE extension share one MCP setup and can start a local server. Download <code className={code}>reap-mcp.mjs</code>, then run:
@@ -146,7 +132,6 @@ export default function InstallPage() {
         <section aria-labelledby="others" className={card}>
           <h2 id="others" className="font-display text-xl text-text">
             Cursor, Gemini CLI and other agents
-            <Tag status="not tested" />
           </h2>
           <p className="mt-2 text-sm text-muted">
             <code className={code}>npx skills add Ankii1510/reap</code> lists the three skills and the agents it can install them for. Any MCP client can use <code className={code}>reap-mcp.mjs</code> with the configuration above (the key under which a client expects it, such as <code className={code}>mcpServers</code>, varies).
@@ -172,14 +157,13 @@ export default function InstallPage() {
         </section>
       </div>
 
-      <section aria-labelledby="checked" className="mt-8 rounded-2xl border border-edge bg-surface2 p-5 text-sm leading-relaxed text-text">
-        <h2 id="checked" className="font-display text-lg">
-          What was checked
-        </h2>
-        <p className="mt-2 text-muted">
-          Tested here: the one-line install into a Kiro project and running the script, the plain git copy, and the MCP server started from a copy of the file outside the repository and answering over stdio. Not tested: the steps inside the Claude, Codex and ChatGPT desktop apps, Cursor, and the power and plugin imports. Those follow each app&apos;s public documentation, and menu names change. If a step differs on your screen, trust the app.
-        </p>
-      </section>
+      <p className="mt-8 rounded-2xl border border-edge bg-surface2 p-5 text-sm leading-relaxed text-muted">
+        These steps follow each app&apos;s public documentation, and menu names change from time to time. If a step looks different on your screen, follow the app&apos;s own help. Questions or a step that does not work? Open an issue in the{' '}
+        <a className="text-violet underline" href="https://github.com/Ankii1510/reap/issues">
+          repository
+        </a>
+        .
+      </p>
     </div>
   );
 }

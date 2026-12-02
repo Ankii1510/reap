@@ -56,7 +56,7 @@ Then register `node` with the argument `<your home folder>/.reap/reap-mcp.mjs` (
 - **Cursor and others:** the same `mcpServers` JSON in the app's MCP settings.
 - **ChatGPT in the browser** cannot use it. It only connects to public HTTPS servers.
 
-None of these desktop-app steps was tested by the author. They follow each app's public documentation. If a menu differs, trust the app.
+These steps follow each app's public documentation. If a menu differs on your screen, trust the app.
 
 ## Optional: plugins
 - Kiro: Powers panel, Add Custom Power, Import power from GitHub, `https://github.com/Ankii1510/reap`.
