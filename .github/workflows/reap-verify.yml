@@ -1,0 +1,123 @@
+# Runs the Reap Verify ritual on a public npm library inside GitHub's own runner, so no Docker or server of ours is needed.
+# The runner is a fresh virtual machine that is thrown away afterwards, which is the sandbox here. Only people with
+# write access to this repository can start the workflow, because it runs the tests and code of the library you name.
+name: Reap Verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: 'Public GitHub repository to revive, as owner/name (for example darrylwest/simple-node-logger)'
+        required: true
+        default: darrylwest/simple-node-logger
+      ref:
+        description: 'Branch, tag or commit of that repository (empty means its default branch)'
+        required: false
+        default: ''
+      node-version:
+        description: 'Node.js version to run the library on'
+        required: false
+        default: '24'
+      seed:
+        description: 'Seed for the generated inputs (empty means a random one, which the report shows)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reap-verify-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Some libraries have tests that depend on the time zone, and the library's own test run is the evidence.
+      TZ: UTC
+      TARGET_REPO: ${{ inputs.repository }}
+      TARGET_REF: ${{ inputs.ref }}
+      SEED: ${{ inputs.seed }}
+    steps:
+      - name: Check the inputs
+        run: |
+          if ! printf '%s' "$TARGET_REPO" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'; then
+            echo "repository must look like owner/name" >&2; exit 2
+          fi
+          if [ -n "$TARGET_REF" ] && ! printf '%s' "$TARGET_REF" | grep -Eq '^[A-Za-z0-9_./-]+$'; then
+            echo "ref has characters that a branch, tag or commit does not have" >&2; exit 2
+          fi
+          if [ -n "$SEED" ] && ! printf '%s' "$SEED" | grep -Eq '^[0-9]+$'; then
+            echo "seed must be a number" >&2; exit 2
+          fi
+
+      - name: Get Reap
+        uses: actions/checkout@v4
+        with:
+          path: reap
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Get the library
+        run: |
+          git clone --quiet "https://github.com/${TARGET_REPO}.git" lib
+          cd lib
+          if [ -n "$TARGET_REF" ]; then git checkout --quiet "$TARGET_REF"; fi
+          git log -1 --format='Commit %H (%cI)'
+          # A throwaway identity for this clone only, in case Verify needs to make a commit to compare against.
+          git config user.name "reap-ci"
+          git config user.email "reap-ci@users.noreply.github.com"
+
+      - name: Autopsy (before)
+        id: before
+        run: node reap/.kiro/skills/reap-verify/scripts/reap-verify.mjs autopsy lib --save before.json
+        continue-on-error: true
+
+      - name: Rewrite the Node.js APIs that newer versions removed
+        run: node reap/.kiro/skills/reap-verify/scripts/reap-verify.mjs modernize lib
+
+      - name: Autopsy (after)
+        id: after
+        run: node reap/.kiro/skills/reap-verify/scripts/reap-verify.mjs autopsy lib --save after.json
+        continue-on-error: true
+
+      - name: Verify (original against revived, same generated inputs)
+        id: verify
+        run: |
+          set +e
+          node reap/.kiro/skills/reap-verify/scripts/reap-verify.mjs verify lib --base HEAD --save verify.json ${SEED:+--seed "$SEED"}
+          code=$?
+          echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+          # 0 verified, 1 a difference was found, 3 could not decide. All three are results, not job errors.
+          if [ "$code" = 0 ] || [ "$code" = 1 ] || [ "$code" = 3 ]; then exit 0; fi
+          exit "$code"
+
+      - name: Report
+        if: always()
+        run: |
+          if [ -f before.json ] && [ -f after.json ] && [ -f verify.json ]; then
+            node reap/.kiro/skills/reap-verify/scripts/reap-verify.mjs report lib \
+              --before before.json --after after.json --verify verify.json \
+              --url "https://github.com/${TARGET_REPO}" --agent "GitHub Actions" --out report.md
+            cat report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Not every step produced a result, so there is no report. See the logs of the steps above." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          git -C lib diff -- . ':(exclude)package-lock.json' > revived.patch || true
+          git -C lib diff --stat | tail -20
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resurrection-report
+          path: |
+            report.md
+            revived.patch
+            before.json
+            after.json
+            verify.json
+          if-no-files-found: ignore
