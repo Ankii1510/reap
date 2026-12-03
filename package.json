@@ -1,0 +1,13 @@
+{
+  "name": "reap-watch",
+  "version": "0.1.0",
+  "description": "Weekly watcher that scans repositories with Reap and reports what is new and what got fixed.",
+  "type": "module",
+  "private": true,
+  "bin": { "reap-watch": "bin/reap-watch.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node bin/reap-watch.mjs",
+    "test": "node --test test/"
+  }
+}
