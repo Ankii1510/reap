@@ -167,8 +167,8 @@ class BackendTest(unittest.TestCase):
         self.assertEqual(argv[1:], [core.cli_path(), "add", "psf/requests"])
         self.assertFalse(kw.get("shell"))
         self.assertEqual(kw["timeout"], 5)
-        self.assertEqual(kw["env"]["REAP_WATCH_HOME"], str(self.home))
-        self.assertEqual(argv[1], str(Path(self.tmp) / "fake-cli.mjs"))  # the env var chose the CLI
+        self.assertEqual(os.path.realpath(kw["env"]["REAP_WATCH_HOME"]), os.path.realpath(str(self.home)))  # macOS: /var is a link to /private/var
+        self.assertEqual(os.path.realpath(argv[1]), os.path.realpath(str(Path(self.tmp) / "fake-cli.mjs")))  # the env var chose the CLI
 
     def test_cli_timeout_is_reported_not_raised(self):
         with mock.patch.object(core.subprocess, "run",
