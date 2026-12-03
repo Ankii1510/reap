@@ -20,6 +20,7 @@ Necromancer revives abandoned open-source JavaScript/TypeScript libraries. The u
 - Vitality score: 0 to 100 score computed before and after the ritual.
 - Verification: behavior-equivalence check of exported APIs, old vs new.
 - Resurrection Report: final markdown report.
+- Watch: the weekly comparison of scans in `reap-watch/`, written by Kiro Crew. It follows the same honesty rule: say what was checked and what was not, and never call a repository clean.
 
 ## Design tone
 Dark, gothic, readable. Tombstone becomes a living card when revival succeeds. Spooky styling must never reduce contrast or readability (WCAG AA minimum).

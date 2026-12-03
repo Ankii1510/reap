@@ -1,6 +1,6 @@
 # Reap
 
-Find what is dead in a JavaScript repository, revive what is worth keeping, and check that nothing changed. Built with Kiro for Kiroween 2026 (category: **Resurrection**).
+Find what is dead in a repository (JavaScript, TypeScript, Python, Ruby, Go, Rust, Java and more), revive what is worth keeping, check that nothing changed, and keep watching. Built with Kiro for Kiroween 2026 (category: **Resurrection**). The Watch part, `reap-watch/`, was written by Kiro Crew (bonus entry: Best Kiro Crew App).
 
 Three steps, one name (plus a fourth, **Watch**, below):
 
@@ -8,10 +8,11 @@ Three steps, one name (plus a fourth, **Watch**, below):
 | --- | --- | --- |
 | **Scan** | Draws unused files, vulnerable dependencies, oversized files and old TODOs on a graveyard map | In your browser. No server, no key. |
 | **Revive** | Rewrites Node.js APIs that newer versions removed, and gives you a patch | In your browser, in the CLI, in an MCP server, as a skill |
-| **Verify** | Revives an abandoned npm library, then runs the old and the new code side by side and says `VERIFIED`, `UNSAFE` or `INCONCLUSIVE` | In Docker sandboxes, or as a skill on your own machine |
+| **Verify** | Revives an abandoned npm library, then runs the old and the new code side by side and says `VERIFIED`, `UNSAFE` or `INCONCLUSIVE` | In Docker sandboxes, in GitHub Actions, or as a skill on your own machine |
+| **Watch** | Scans a list of repositories every week and says what is new and what got fixed | On your machine: a skill, a command line tool, or an app in Kiro Crew |
 
 **Live app:** https://reap-web-live.vercel.app (Scan and Revive work there. Verify needs a machine with Docker, so the page tells you how to run it yourself.)
-**Demo video:** see the Devpost submission.
+**Demo video:** see the Devpost submission (2 minutes 52 seconds).
 
 ![Reap's graveyard map with the details of a vulnerable package](docs/screenshots/reap-map.png)
 
@@ -36,7 +37,7 @@ Click a creature to see the path, why it was flagged and a command you can copy 
 - Without a token GitHub allows 60 requests an hour per connection. A scan uses 2 to 17. The number of file ages looked up is capped.
 - At most 400 source files of at most 300 KB are read per repository.
 - It understands monorepos (one `package.json` and `tsconfig.json` per package) and `tsconfig` path aliases, but not `extends` or bundler aliases.
-- Revive handles `util.is*` through `require`, default, namespace and named imports. It does not rewrite `import { F_OK } from 'fs'` (a bare name), a bare reference to a named import (`list.filter(isString)`), or a file the parser cannot read (it says so).
+- Revive handles `util.is*` and `fs.F_OK` through `require`, default, namespace and named imports, including a bare use such as `list.filter(isString)`. It leaves a name alone when the file declares it twice, or assigns to `util` itself. A shorthand property (`{ isString }`) is not rewritten, and then its import stays. A file the parser cannot read is skipped, and it says so.
 
 ## Revive
 
@@ -49,7 +50,10 @@ Revive rewrites `util.isString` and the other removed `util.is*` helpers, and `f
 - **As a skill:** `npx skills add Ankii1510/reap --skill reap-watch --agent kiro-cli -y`, then ask your agent to watch some repositories. Skill: `.kiro/skills/reap-watch`.
 - **As a Kiro Crew app** (a dashboard page, an agent that names the one thing to fix first, two weekly jobs): `kirocrew app install https://github.com/Ankii1510/reap.git --ref main --subdirectory reap-watch/crew-app/reap-watch`, then enable it in Apps, Library.
 - **As a command line tool:** `node reap-watch/bin/reap-watch.mjs add psf/requests`, then `run`.
-Reap Watch was written by Kiro Crew from two spec files (`reap-watch/TASK.md`, `reap-watch/crew-app/TASK.md`). What went wrong, what we fixed by hand and what was not checked is in [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md).
+![The Reap Watch app in the Kiro Crew dashboard, after a first scan of two repositories](docs/screenshots/reap-watch-crew.png)
+
+Reap Watch was written by Kiro Crew from two spec files (`reap-watch/TASK.md`, `reap-watch/crew-app/TASK.md`), and the git history of `reap-watch/` is Crew's own commits. What went wrong, what we fixed by hand and what was not checked is in [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md). Reap Watch only reads files, and it says what it did not check: unused files only for JavaScript and TypeScript, comment age from a shallow clone, and the vulnerability check needs the network.
+
 ## Verify
 **See a finished run:** [GitHub Actions run of simple-node-logger](https://github.com/Ankii1510/reap/actions/runs/46922496615). The workflow `.github/workflows/reap-verify.yml` runs the Verify skill in GitHub's own runner (a fresh virtual machine, Node 24, no Docker of ours). Tests went from 45 of 49 to 49 of 49, and all 784 compared calls gave the same result. Anyone with write access to a fork can start it with "Run workflow" and any public `owner/name`. Visitors without write access can read the run but cannot start one.
 
@@ -117,7 +121,7 @@ npm run setup:web-env           # copies the worker address and secret to web/.e
 npm run dev:worker              # http://127.0.0.1:8787
 ```
 
-Deploy the web app anywhere that runs Node (`railway.json` is included). The worker needs a machine where it can start containers.
+The live site runs on Vercel (root directory `web`, deployed from this repository). Any host that runs Node works for the web app (`railway.json` is also included). The worker needs a machine where it can start containers.
 
 ## Check it
 
@@ -126,15 +130,20 @@ npm run typecheck && npm run lint
 npm test                                          # worker, web and reap
 RUN_DOCKER_TESTS=1 npm test --workspace worker    # also runs real containers
 npm run skill:build                               # rebuild skills and the plugin; tests fail if they are stale
+(cd reap-watch && npm test)                       # Reap Watch, no network
+(cd reap-watch/crew-app/reap-watch && python3 -m unittest discover -s tests)   # the Crew app's backend
 ```
 
 ## Layout
 - `web/` Next.js app: home page, Scan and Revive (`web/src/analyzer` holds all the analysis), the Verify ritual page, API routes in front of the worker
 - `reap/` Reap for a local folder: CLI and MCP server
+- `reap-watch/` Reap Watch, written by Kiro Crew: the command line tool, the specs it was written from, and the Crew app in `crew-app/reap-watch`
 - `plugins/reap/` the plugin (generated from the skills and the MCP server)
 - `worker/` the Verify pipeline, sandbox control, HTTP API with server-sent events
 - `shared/` event types and the codemod, used by the worker and the browser
 - `docker/` sandbox images
+- `.github/workflows/reap-verify.yml` Verify in GitHub Actions
+- `scripts/` build and demo scripts, and `scripts/record-demo` (how the demo video was recorded)
 - `.kiro/` specs, steering, hooks, MCP config and skills used to build this. How Kiro was used is written up in [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md)
 
 Internal package names (`@necromancer/*`) and the first spec folder (`.kiro/specs/necromancer`) keep the project's first codename.
