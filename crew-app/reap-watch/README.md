@@ -52,7 +52,7 @@ The manifest has two jobs, both Mondays:
 
 I used two jobs because the manifest has no job type that runs a command first and wakes an agent only when something is new. A `command` job never wakes a model, and an agent job always does. So the scan itself costs nothing, but the agent wakes every Monday, including quiet weeks (it then says nothing new was found and lists what was not checked). The scan runs without a model and the agent gets no shell, so the agent cannot start scans or run fixes. The 30 minute gap is a guess: if a scan takes longer, the agent sees a digest older than 2 days (or none) and says so instead of guessing. The job times use your computer's time zone (`"timezone": "local"`).
 
-The agent has only `fs_read`, `grep` and `glob`. The folder it reads (`data/agent/`) is listed in `agentReadOnlyDirs`, so agents cannot write there. As the manifest docs say, that is a guard against mistakes, not a tamper-proof seal.
+The agent has only `fs_read`, `grep` and `glob`. The folder it reads is `data/agent/`. It is not listed in `agentReadOnlyDirs`: we tried that first, and the OS sandbox then also stopped the weekly run job from writing the digest (found by running the job, fixed in 0.1.2). The agent cannot write anyway, because it has no tool that writes.
 
 ## Data and what leaves the machine
 

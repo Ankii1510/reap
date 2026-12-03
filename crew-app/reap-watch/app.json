@@ -1,6 +1,6 @@
 {
   "name": "reap-watch",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "Reap Watch",
   "description": "Watches your repositories every week with Reap: new vulnerable dependencies, long files and old TODO comments. An agent tells you what to fix first.",
   "author": "ankitkhandelwal",
@@ -24,9 +24,6 @@
   ],
   "skills": [
     "skills/reap-watch"
-  ],
-  "agentReadOnlyDirs": [
-    "agent"
   ],
   "backend": {
     "entryPoint": "backend/server.py",

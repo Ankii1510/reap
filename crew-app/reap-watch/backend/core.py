@@ -60,7 +60,7 @@ def data_dir() -> Path:
 
 
 def agent_dir() -> Path:
-    """Folder the triage agent reads. Listed in agentReadOnlyDirs, so agents cannot write it."""
+    """Folder the triage agent reads. Not sealed read-only: the sandboxed weekly job must write here, and the agent has no write tool."""
     return data_dir() / "agent"
 
 
