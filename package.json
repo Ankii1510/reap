@@ -8,6 +8,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node bin/reap-watch.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.mjs"
   }
 }
