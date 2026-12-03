@@ -1,22 +1,33 @@
 {
   "name": "reap-watch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "Reap Watch",
   "description": "Watches your repositories every week with Reap: new vulnerable dependencies, long files and old TODO comments. An agent tells you what to fix first.",
   "author": "ankitkhandelwal",
   "license": "MIT",
   "minKiroCrewVersion": "0.13.0",
   "iconPath": "assets/icon.png",
-  "tags": ["repositories", "security", "dependencies", "maintenance"],
+  "tags": [
+    "repositories",
+    "security",
+    "dependencies",
+    "maintenance"
+  ],
   "highlights": [
     "Scans a list of owner/name repositories with Reap and compares each run with the last one",
     "Shows what is new and what got fixed, each with its reason and the command to fix it (never run for you)",
     "Weekly: a no-model job runs the scan, then the reap-watch-triage agent names the one thing to fix first",
     "Reap only reads files. Unused files are found in JavaScript and TypeScript only; the vulnerability check needs the network"
   ],
-  "agents": ["agents/reap-watch-triage.json"],
-  "skills": ["skills/reap-watch"],
-  "agentReadOnlyDirs": ["agent"],
+  "agents": [
+    "agents/reap-watch-triage.json"
+  ],
+  "skills": [
+    "skills/reap-watch"
+  ],
+  "agentReadOnlyDirs": [
+    "agent"
+  ],
   "backend": {
     "entryPoint": "backend/server.py",
     "type": "python",
@@ -29,7 +40,7 @@
       {
         "route": "/apps/reap-watch",
         "label": "Reap Watch",
-        "icon": "Package"
+        "icon": "Ghost"
       }
     ]
   },
@@ -53,15 +64,25 @@
     }
   ],
   "permissions": {
-    "api": ["/apps/reap-watch/api", "/apps/reap-watch/api/*"],
+    "api": [
+      "/apps/reap-watch/api",
+      "/apps/reap-watch/api/*"
+    ],
     "storage": true,
     "cron": true,
     "network": true
   },
   "dependencies": {
-    "commands": ["node", "python3", "git"]
+    "commands": [
+      "node",
+      "python3",
+      "git"
+    ]
   },
   "platform": {
-    "os": ["macos", "linux"]
+    "os": [
+      "macos",
+      "linux"
+    ]
   }
 }
