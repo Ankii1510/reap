@@ -2,7 +2,7 @@
 
 Find what is dead in a JavaScript repository, revive what is worth keeping, and check that nothing changed. Built with Kiro for Kiroween 2026 (category: **Resurrection**).
 
-Three steps, one name:
+Three steps, one name (plus a fourth, **Watch**, below):
 
 | Step | What it does | Where it runs |
 | --- | --- | --- |
@@ -44,6 +44,12 @@ Click a creature to see the path, why it was flagged and a command you can copy 
 
 Revive rewrites `util.isString` and the other removed `util.is*` helpers, and `fs.F_OK` and its siblings. It also follows a name taken out of a module (`import { isString } from 'util'`, `const { F_OK } = require('fs')`), including a bare reference such as `list.filter(isString)`, and removes a name that Node no longer exports from the import line, which would otherwise stop the file from loading in Node 23 and newer. It reads JavaScript with `acorn` and TypeScript, TSX and JSX with Babel's parser, understands `require` and ES `import` (default, namespace, named, and `import x = require()`), changes only the exact ranges it understands, and prints a unified diff that `git apply` accepts (a property test applies random diffs with the real `git`). In TypeScript the result keeps the type narrowing of the original (`util.isError(e)` becomes a call with a type predicate), is checked with the real TypeScript compiler, and a now-unused `import util from 'util'` line is removed. It never touches test files or `.d.ts` files. It is **a rule-based patch that was not executed**. It is not proof that behavior is unchanged. For proof, use Verify.
 
+## Watch (built with Kiro Crew)
+**Reap Watch** (`reap-watch/`) keeps an eye on a list of repositories: every week it scans each one with Reap, compares with the last scan and writes a digest of what is **new** and what got **fixed**. It exits 1 when a new vulnerable dependency appeared, so a scheduler can alert you. It runs on your machine, not on the site (a site cannot run on a schedule or remember earlier scans).
+- **As a skill:** `npx skills add Ankii1510/reap --skill reap-watch --agent kiro-cli -y`, then ask your agent to watch some repositories. Skill: `.kiro/skills/reap-watch`.
+- **As a Kiro Crew app** (a dashboard page, an agent that names the one thing to fix first, two weekly jobs): `kirocrew app install https://github.com/Ankii1510/reap.git --ref main --subdirectory reap-watch/crew-app/reap-watch`, then enable it in Apps, Library.
+- **As a command line tool:** `node reap-watch/bin/reap-watch.mjs add psf/requests`, then `run`.
+Reap Watch was written by Kiro Crew from two spec files (`reap-watch/TASK.md`, `reap-watch/crew-app/TASK.md`). What went wrong, what we fixed by hand and what was not checked is in [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md).
 ## Verify
 **See a finished run:** [GitHub Actions run of simple-node-logger](https://github.com/Ankii1510/reap/actions/runs/46922496615). The workflow `.github/workflows/reap-verify.yml` runs the Verify skill in GitHub's own runner (a fresh virtual machine, Node 24, no Docker of ours). Tests went from 45 of 49 to 49 of 49, and all 784 compared calls gave the same result. Anyone with write access to a fork can start it with "Run workflow" and any public `owner/name`. Visitors without write access can read the run but cannot start one.
 

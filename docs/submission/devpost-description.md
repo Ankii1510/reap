@@ -22,6 +22,8 @@ Details: `docs/KIRO_USAGE.md` in the repository.
 - A diff generator that `git apply` really accepts. A property test found the case we had missed (a line that gains a final line break).
 - Being honest. A browser cannot run a repository, so Revive says "not executed" and points to Verify for proof.
 
+## Reap Watch, built with Kiro Crew
+Old projects get older every week, so Reap also **watches**. Reap Watch scans a list of repositories each week, compares with the last scan, and reports what is new and what got fixed. It is a command line tool, a skill, and a Kiro Crew **app** (a dashboard page, a backend, an agent that names the one thing to fix first, and two weekly jobs). Kiro Crew wrote it from two spec files: about 19 minutes and 27 credits in total, 57 tests. Running the finished app found two bugs that Crew's own run missed (a sandbox rule that stopped the weekly job from writing its digest, and a macOS path quirk in a test), and we fixed them. Reap itself (Scan, Revive, Verify) was built in the Kiro IDE.
 ## Accomplishments
 A map that is fun to click and still readable (contrast is tested), one analyzer that gives the same answer in the browser, the CLI and the MCP server, and a verification step that can say "unsafe".
 
@@ -32,7 +34,7 @@ Writing the requirement first ("never write outside the folder") produced the ho
 Per-line comment age, more removed-API rules, a hosted Verify worker, and trying the plugin in more agents.
 
 ## Built with
-TypeScript, Next.js, React, Tailwind CSS, acorn, Babel parser, Docker, GitHub REST API, OSV.dev, Model Context Protocol, fast-check, Vitest, Kiro
+TypeScript, Next.js, React, Tailwind CSS, acorn, Babel parser, Docker, GitHub REST API, OSV.dev, Model Context Protocol, fast-check, Vitest, Kiro IDE, Kiro Crew, Python
 
 ## Links
 - Live app: https://reap-web-live.vercel.app
