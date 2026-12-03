@@ -28,5 +28,7 @@ Verify runs the original and the revived code on the same generated inputs and s
 ## How Kiro helped
 I worked in the Kiro IDE. The Verify engine and the Kiro tools were written spec first. Writing "never write outside the given folder" as a requirement produced the hostile-path tests before the code existed. Steering carried the rules I did not want to break, like "every number in the report comes from a measured command". The contrast rule became a test that fails when a color pair is hard to read, so I could change the Halloween theme freely. Reap is also three skills, an MCP server with three tools, three hooks, and a plugin that installs in Kiro and Claude Code. The full write-up, including what I did not use or check, is in the repo.
 
+## Watch, written by Kiro Crew
+Old projects get older every week, so I also wanted Reap to keep watching. I gave Kiro Crew two spec files and let it work alone: a command line tool first, then a Kiro Crew app with a dashboard page, a backend, an agent and two weekly jobs. It took about 19 minutes and 27 credits. It also showed me what unattended work costs: the first run stopped because nobody could approve its tool calls, and when I finished the app myself, running it found a sandbox rule that would have made the weekly job fail on its first Monday. I fixed that by hand. Crew wrote Reap Watch only, the rest of Reap came from the Kiro IDE. Details, with what I did not check: `docs/KIRO_USAGE.md`.
 Live: https://reap-web-live.vercel.app
 Code: https://github.com/Ankii1510/reap

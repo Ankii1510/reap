@@ -18,7 +18,7 @@ Run this in the project folder. Choose the agent you are when it asks, or pass i
 npx skills add Ankii1510/reap --skill reap --agent kiro-cli -y
 ```
 
-This copies the skill into the project (for Kiro, `.kiro/skills/reap`). Use `--skill reap-verify` for the verification skill and `--skill modernize-node-apis` for only the Node.js API rewrite. Run `npx skills add Ankii1510/reap` without `--skill` to pick from a list.
+This copies the skill into the project (for Kiro, `.kiro/skills/reap`). Use `--skill reap-verify` for the verification skill `--skill modernize-node-apis` for only the Node.js API rewrite, and `--skill reap-watch` to watch a list of repositories every week. Run `npx skills add Ankii1510/reap` without `--skill` to pick from a list.
 
 If `npx skills` is not available, copy the folder by hand:
 

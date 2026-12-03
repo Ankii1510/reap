@@ -92,7 +92,7 @@ Nothing here needs a key or Docker. Scan and Revive only read files. Verify runs
 | --- | --- |
 | **Desktop apps** (Claude, Codex, ChatGPT desktop) | MCP server as one file, skill ZIPs, copy-paste steps: the web app's `/install` page, and [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md), which an agent can follow from one link |
 | **Plugin** (Kiro power, Claude Code plugin) | `plugins/reap/`. Install steps in [plugins/reap/README.md](plugins/reap/README.md) |
-| Skills | `.kiro/skills/reap` (Scan, Revive), `.kiro/skills/reap-verify` (Verify), `.kiro/skills/modernize-node-apis` (Revive only) |
+| Skills | `.kiro/skills/reap` (Scan, Revive), `.kiro/skills/reap-verify` (Verify), `.kiro/skills/modernize-node-apis` (Revive only), `.kiro/skills/reap-watch` (Watch) |
 | CLI | `node .kiro/skills/reap/scripts/reap.mjs scan . --offline`, `revive . --check`, `revive . --apply`, `checklist .` |
 | MCP server | `reap/src/mcp.ts` with `reap_scan`, `reap_revive`, `reap_checklist`. Started by `.kiro/settings/mcp.json` |
 | Hooks | `.kiro/hooks/`: removed-API check on save, a summary after each spec task, and a guard that tells the agent never to edit test files while reviving |

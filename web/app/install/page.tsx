@@ -134,7 +134,7 @@ export default function InstallPage() {
             Cursor, Gemini CLI and other agents
           </h2>
           <p className="mt-2 text-sm text-muted">
-            <code className={code}>npx skills add Ankii1510/reap</code> lists the three skills and the agents it can install them for. Any MCP client can use <code className={code}>reap-mcp.mjs</code> with the configuration above (the key under which a client expects it, such as <code className={code}>mcpServers</code>, varies).
+            <code className={code}>npx skills add Ankii1510/reap</code> lists the four skills and the agents it can install them for. Any MCP client can use <code className={code}>reap-mcp.mjs</code> with the configuration above (the key under which a client expects it, such as <code className={code}>mcpServers</code>, varies).
           </p>
         </section>
 

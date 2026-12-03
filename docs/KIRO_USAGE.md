@@ -2,6 +2,21 @@
 
 This is written for the judges of Kiroween 2026. It says what was used, what it changed, and what was not used or not checked.
 
+## At a glance: what we used and how much
+Counted from the repository on 3 December 2026.
+| Kiro feature | Used? | How much, and what is not checked |
+| --- | --- | --- |
+| Kiro IDE (agent chat, autopilot) | Yes, for most of the work | Scan, Revive, Verify, the web app, four skills, the MCP server, hooks, specs, steering and the docs. |
+| Kiro CLI | Partly | Install target for the skills (we ran `npx skills add ... --agent kiro-cli`). Verify has a Kiro CLI engine that was **never run end to end** (no paid key). Crew runs on `kiro-cli` 3.7.0. |
+| Kiro Web | No | |
+| Kiro Crew | Yes, for one part | Reap Watch (`reap-watch/`): 2 spec files, about 19 minutes, about 27 credits, 57 tests. Not the rest of Reap. |
+| Custom agents | One, in the Crew app | `reap-watch-triage`, read-only tools. None in the IDE. Run once, by hand. |
+| Agent hooks | 3 | `PreToolUse`, `PostFileSave`, `PostTaskExec`. Their commands were run by hand. We did not watch them fire in the IDE. |
+| Specs | 2 | `necromancer` (32 tasks, 26 done) and `reap-kiro-tools` (9 of 9 done, written before the code). The web app has no spec. |
+| Steering | 3 files | `product.md` and `tech.md` always, `reap.md` for files under `web/src/analyzer/`. |
+| MCP | 1 server, 3 tools | `reap_scan`, `reap_revive`, `reap_checklist`. Tested with the MCP SDK client over stdio. Connecting it inside the IDE was not checked. |
+| Property-based tests | 19 test files, 47 `fast-check` properties | Found a real bug in the diff generator. Two other real bugs came from real libraries and the TypeScript compiler, not from properties (see below). |
+| Skills and power | 4 skills, 1 plugin | `reap`, `reap-verify`, `modernize-node-apis`, `reap-watch`. The plugin follows the Agent Plugins format. Importing it in the IDE was not tried. No third-party powers were used. |
 ## What was built with which Kiro
 - **Kiro IDE (agent chat, autopilot).** Almost all code, tests and docs in this repository were written in the Kiro IDE by working with its agent: the monorepo, the sandbox and verification engine, the web app, the analyzer, the skills, the MCP server and the hooks.
 - **Kiro CLI.** The Verify worker has an engine that runs Kiro CLI in headless mode inside a container (`worker/src/engine/kiroCli.ts`). It needs a paid Kiro API key, which the builder did not have, so that engine has **not been run end to end**. The demo uses the rule-based engine (`NO_MODEL=1`), which needs no key.
@@ -38,7 +53,7 @@ The `reap` server (`reap/src/mcp.ts`) gives the agent three tools: `reap_scan`, 
 With it, the agent can look at the dead weight of the project it is working on and ask for a patch while it works, without leaving the chat. It was tested with the MCP SDK's client over in-memory and over a real stdio connection (the exact command from the config). Connecting it inside the Kiro IDE is a matter of opening this repository as the workspace.
 
 ## Skills (`.kiro/skills/`)
-`reap` (Scan and Revive), `reap-verify` (Verify) and `modernize-node-apis` (Revive only): portable Agent Skills. Each ships a bundled script that needs only Node.js, a `SKILL.md` that tells the agent what to measure and what never to do, and a test that fails when the bundled script is older than its source. The skills let any agent with its own model do the work, so no key is needed for the demo.
+`reap` (Scan and Revive), `reap-verify` (Verify), `modernize-node-apis` (Revive only) and `reap-watch` (Watch, see the Crew section): portable Agent Skills. Each ships a bundled script that needs only Node.js, a `SKILL.md` that tells the agent what to measure and what never to do, and a test that fails when the bundled script is older than its source. The skills let any agent with its own model do the work, so no key is needed for the demo.
 
 ## Power and plugin (`plugins/reap/`)
 Kiro's docs describe powers in the open Agent Plugins format: a `plugin.json` manifest with activation keywords, an `mcp.json`, skills, and Kiro-only notes and steering in `dev.kiro/`. `plugins/reap/` follows it, and also carries a Claude Code manifest, so one folder serves both. A script (`npm run skill:build`) generates it from the skills and bundles the MCP server into one file, and tests fail when the folder is out of date, when a manifest is missing a field, or when the bundled server does not start from a copy outside the repository.

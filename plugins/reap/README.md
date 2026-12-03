@@ -4,7 +4,7 @@ One folder that works as a Kiro power (Agent Plugins format) and as a Claude Cod
 
 | Piece | Where | Used by |
 | --- | --- | --- |
-| Skills `reap`, `reap-verify`, `modernize-node-apis` | `skills/` | Any agent that reads `SKILL.md` and can run a shell (Kiro, Claude Code, Codex, Cursor, Gemini CLI and others) |
+| Skills `reap`, `reap-verify`, `modernize-node-apis`, `reap-watch` | `skills/` | Any agent that reads `SKILL.md` and can run a shell (Kiro, Claude Code, Codex, Cursor, Gemini CLI and others) |
 | MCP server with `reap_scan`, `reap_revive`, `reap_checklist` | `bin/reap-mcp.mjs`, one file, needs only Node.js 18 or newer | Any MCP client |
 | Kiro manifest, MCP config and notes | `plugin.json`, `mcp.json`, `dev.kiro/` | Kiro |
 | Claude Code manifest and MCP config | `.claude-plugin/plugin.json`, `.mcp.json` (and `/.claude-plugin/marketplace.json` at the repository root) | Claude Code |
