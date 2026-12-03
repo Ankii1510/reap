@@ -5,7 +5,10 @@ This is written for the judges of Kiroween 2026. It says what was used, what it 
 ## What was built with which Kiro
 - **Kiro IDE (agent chat, autopilot).** Almost all code, tests and docs in this repository were written in the Kiro IDE by working with its agent: the monorepo, the sandbox and verification engine, the web app, the analyzer, the skills, the MCP server and the hooks.
 - **Kiro CLI.** The Verify worker has an engine that runs Kiro CLI in headless mode inside a container (`worker/src/engine/kiroCli.ts`). It needs a paid Kiro API key, which the builder did not have, so that engine has **not been run end to end**. The demo uses the rule-based engine (`NO_MODEL=1`), which needs no key.
-- **Not used:** Kiro Web, Kiro Crew, custom agents.
+- **Not used:** Kiro Web and Kiro Crew. We did not build anything with them, so we cannot compare them with the IDE from experience. From the docs only: Crew is a separate open-source personal agent that drives Kiro CLI on your own machine. This project was built in the IDE's agent chat, and the one place the CLI appears is the headless engine described above.
+- **Kiro CLI as an install target:** the skills install into Kiro CLI's skills folder with `npx skills add Ankii1510/reap --skill reap --agent kiro-cli -y`. We ran that command and the files arrived. We did not run the skills inside Kiro CLI afterwards.
+## Custom agents
+**None were created.** There is no `.kiro/agents/` folder in this repository. The agent here is the IDE's default agent, steered by the steering files, hooks and skills below. The Verify worker has its own "engine" ladder (rules first, then a model through Kiro CLI for what the rules cannot do), but that is part of the product, not a custom Kiro agent, and its Kiro CLI engine was never run end to end.
 - **Kiro power:** a power in the Agent Plugins format ships in `plugins/reap/` (see below). Importing it into the IDE has **not been tried**.
 
 ## Specs
@@ -50,9 +53,10 @@ Used for properties that unit tests tend to miss:
 - A real abandoned library found a bug that the tests did not. Running Verify on simple-node-logger ended with "probe produced no result". The cause: the harness called `process.exit()` right after writing its result, and on a pipe a long result is cut at 64 KB. Short results (every earlier test) never showed it. The fix writes first and exits in the callback, and long values are shortened with a hash. A regression test makes the old harness fail with the same message and the new one pass.
 - TypeScript: the real TypeScript compiler checks the revived code. That check **found a real problem**: `util.isError(e)` is a type guard, and the first TypeScript rewrite (a plain boolean) made `e.message` stop compiling. The fix is a call with a type predicate. A run over about 4,600 files of real TypeScript projects (zustand, got, zod, trpc, nest) parsed all of them but one, and changed none (they do not use the removed APIs). Repositories whose own `util` module has the same names were left alone.
 
+## Third-party tools and services
+OSV.dev (advisories for npm, PyPI, crates.io, Go, RubyGems, Packagist and Maven), the GitHub REST API (reading repositories in the browser), Docker (the Verify sandbox), GitHub Actions (Verify without our own server), Vercel (hosting), the `skills` installer (`npx skills add`), acorn and Babel's parser (reading code), the TypeScript compiler (a test oracle), fast-check and Vitest (tests), Playwright and ffmpeg (the demo video). None needs a paid key. Of these, only the MCP server and the skills are Kiro integrations. The rest are ordinary dependencies.
 ## Numbers
-Worker: 203 tests run, 27 more need Docker. Web: 89. Reap: 36 (CLI, MCP server, skill, plugin).
-
+Worker: 217 tests run, 27 more need Docker. Web: 128. Reap: 36 (CLI, MCP server, skill, plugin). Counted on 2 December 2026, after the multi-language and Revive changes below.
 ## Multi-language Scan (added after the first release)
 Scan now reads 24 languages for long files and old comments, and dependency files for npm, PyPI, crates.io, Go, RubyGems, Packagist and Maven. Checked by hand on `psf/requests` and `BurntSushi/ripgrep` with the CLI, and against live OSV.dev answers for old Python, Go, Ruby, PHP and Java packages. Unused-file detection stays JavaScript and TypeScript only.
 
