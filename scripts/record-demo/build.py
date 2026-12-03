@@ -1,18 +1,15 @@
 import subprocess, os
-O='/tmp/rec/out'; N='/tmp/rec/narr'; B='/tmp/rec/build'
+R=os.environ.get('REC_DIR', os.path.expanduser('~/.cache/rec')); O=R+'/out'; N=R+'/narr'; B=R+'/build'
 os.makedirs(B,exist_ok=True)
 def dur(p): return float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',p]).decode())
-segs=[('s1-home',1.5,'n1'),('s2-sample',1.5,'n2'),('s3-revive',1.5,'n3'),('s4-python',1.4,'n4'),('s5-ritual',None,'n5'),('s6-actions',1.5,'n6'),('s7-kiro',1.8,'n7'),('s8-end',1.0,'n8')]
+segs=[('s1-home',1.5,'n1'),('s2-sample',1.5,'n2'),('s3-revive',1.5,'n3'),('s4-python',1.5,'n4'),('s5-ritual',None,'n5'),('s6-actions',1.8,'n6'),('s7-watch',1.6,'n7watch'),('s8-kiro',1.8,'n8kiro'),('s9-end',1.0,'n9end')]
 def run(args): subprocess.run(['ffmpeg','-loglevel','error','-y']+args,check=True)
 parts=[];parts_nv=[]
 for name,sp,n in segs:
-    src=f'{O}/{name}.webm'; d=dur(src)
+    src=f'{O}/{name}.mp4' if name=='s5-ritual' else f'{O}/{name}.webm'; d=dur(src)
     if name=='s5-ritual':
-        fc=("[0:v]split=3[a][b][c];"
-            "[a]trim=0:14,setpts=PTS-STARTPTS[a1];"
-            "[b]trim=14:%f,setpts=(PTS-STARTPTS)/7[b1];"
-            "[c]trim=%f:%f,setpts=PTS-STARTPTS[c1];"
-            "[a1][b1][c1]concat=n=3:v=1:a=0,fps=30,scale=1280:720,format=yuv420p[v]")%(d-9,d-9,d)
+        src=f'{O}/s5-ritual.mp4'; d=dur(src)
+        fc='[0:v]fps=30,scale=1280:720,format=yuv420p[v]'
     else:
         fc=f"[0:v]setpts=PTS/{sp},fps=30,scale=1280:720,format=yuv420p[v]"
     vid=f'{B}/{name}.v.mp4'

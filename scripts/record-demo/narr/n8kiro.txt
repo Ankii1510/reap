@@ -1,0 +1,1 @@
+I built Reap in the Kiro IDE: specs first, steering for the rules I never wanted to break, hooks, skills, and an M C P server. Reap Watch, the Crew app, was written by Kiro Crew, and the repository keeps its history.

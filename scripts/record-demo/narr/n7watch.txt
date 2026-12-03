@@ -1,0 +1,1 @@
+Reap also watches. Reap Watch scans a list of repositories every week, and tells you what is new. It is a skill for your agent, and an app inside Kiro Crew, which Kiro Crew wrote from a spec. In the Crew dashboard I add repositories and press Run now. The first scan finds two vulnerable dependencies. Every week, an agent reads this digest and names the one thing to fix first.

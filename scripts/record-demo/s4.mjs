@@ -12,7 +12,7 @@ await page.waitForTimeout(1500);
 await cap('A real Python project: psf/requests');
 await smoothScroll(180, 1200);
 await page.waitForTimeout(5000);
-await page.screenshot({ path: '/tmp/rec/out/s4.png' });
+await page.screenshot({ path: (process.env.REC_DIR ?? process.env.HOME + '/.cache/rec') + '/out/s4.png' });
 await cap('37 Python files read. 5 long files. 2 dependencies checked, none known to be vulnerable.');
 await page.waitForTimeout(5000);
 await s.finish();

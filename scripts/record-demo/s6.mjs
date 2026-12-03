@@ -17,5 +17,5 @@ await t.scrollIntoViewIfNeeded();
 await smoothScroll(await page.evaluate(() => window.scrollY) - 40, 300);
 await cap('Same library, same seed: tests 45 to 49 of 49, 784 of 784 calls equal');
 await page.waitForTimeout(8000);
-await page.screenshot({ path: '/tmp/rec/out/s6.png' });
+await page.screenshot({ path: (process.env.REC_DIR ?? process.env.HOME + '/.cache/rec') + '/out/s6.png' });
 await s.finish();

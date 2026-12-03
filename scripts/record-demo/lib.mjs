@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, renameSync, readdirSync } from 'node:fs';
 
-export const OUT = '/tmp/rec/out';
+export const OUT = (process.env.REC_DIR ?? process.env.HOME + '/.cache/rec') + '/out';
 mkdirSync(OUT, { recursive: true });
 
 const INIT = `
@@ -26,12 +26,13 @@ const INIT = `
 })();
 `;
 
-export async function session(name) {
+export async function session(name, opts = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
     recordVideo: { dir: `${OUT}/${name}-raw`, size: { width: 1280, height: 720 } },
     locale: 'en-US',
+    ...(opts.storageState ? { storageState: opts.storageState } : {}),
   });
   await context.addInitScript(INIT);
   const page = await context.newPage();

@@ -14,14 +14,14 @@ let i = 0;
 const t0 = Date.now();
 while (Date.now() - t0 < 600000) {
   await page.waitForTimeout(5000);
-  if (i++ % 6 === 0) await page.screenshot({ path: `/tmp/rec/out/s5-${String(i).padStart(3, '0')}.png` });
+  if (i++ % 6 === 0) await page.screenshot({ path: (process.env.REC_DIR ?? process.env.HOME + '/.cache/rec') + `/out/s5-${String(i).padStart(3, '0')}.png` });
   const body = await page.locator('body').innerText();
   if (/Verified/.test(body) && /49 of 49|49\/49|49 pass/.test(body)) break;
-  if (/UNSAFE|INCONCLUSIVE|Something went wrong|failed to/i.test(body) && Date.now() - t0 > 20000) { await page.screenshot({ path: '/tmp/rec/out/s5-problem.png' }); break; }
+  if (/UNSAFE|INCONCLUSIVE|Something went wrong|failed to/i.test(body) && Date.now() - t0 > 20000) { await page.screenshot({ path: (process.env.REC_DIR ?? process.env.HOME + '/.cache/rec') + '/out/s5-problem.png' }); break; }
 }
 await cap('Tests 45 of 49 to 49 of 49. Old and new code agree on every call: Verified');
 await page.waitForTimeout(5000);
-await page.screenshot({ path: '/tmp/rec/out/s5-final.png' });
+await page.screenshot({ path: (process.env.REC_DIR ?? process.env.HOME + '/.cache/rec') + '/out/s5-final.png' });
 await smoothScroll(600, 1500);
 await page.waitForTimeout(4000);
 await s.finish();

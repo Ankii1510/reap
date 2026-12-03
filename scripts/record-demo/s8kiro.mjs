@@ -1,9 +1,9 @@
 import { session } from './lib.mjs';
-const s = await session('s7-kiro');
+const s = await session('s8-kiro');
 const { page, cap, smoothScroll } = s;
 const go = async (u) => { await page.goto(u, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1500); };
 await go('https://github.com/Ankii1510/reap/tree/main/.kiro');
-await cap('Built in Kiro: specs, steering, hooks, skills, and MCP');
+await cap('Reap: built in the Kiro IDE');
 await page.waitForTimeout(5000);
 await go('https://github.com/Ankii1510/reap/tree/main/.kiro/specs/reap-kiro-tools');
 await cap('Specs first: requirements, design and tasks');
