@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds plugins/reap: copies the three skills from .kiro/skills and bundles the MCP server into one file,
+// Builds plugins/reap: copies the four skills from .kiro/skills and bundles the MCP server into one file,
 // so the plugin folder works on its own, with only Node.js 18 or newer installed.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PLUGIN = join(ROOT, 'plugins/reap');
-export const SKILLS = ['reap', 'reap-verify', 'modernize-node-apis'];
+export const SKILLS = ['reap', 'reap-verify', 'modernize-node-apis', 'reap-watch'];
 /** Skills offered as a ZIP for apps that take an upload (the Claude app). */
 export const ZIPPED = ['reap', 'reap-verify'];
 export const DOWNLOADS = join(ROOT, 'web/public/downloads');

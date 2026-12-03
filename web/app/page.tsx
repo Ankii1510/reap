@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { CauldronIcon, EyeIcon, Ghost, Pumpkin, ScrollIcon, SkullIcon } from '@/components/art';
 import { VerifyCard } from '@/components/VerifyCard';
+import { WatchCard } from '@/components/WatchCard';
 import { KindIcon } from '@/components/reap/icons';
 import { KIND_LABEL, KIND_ORDER } from '@/src/analyzer';
 
@@ -30,7 +31,7 @@ export default function Home() {
           <Pumpkin className="h-6 w-6" />
         </p>
         <h1 className="necro-flicker max-w-3xl text-balance font-display text-4xl leading-tight text-text sm:text-6xl">Raise the dead. Reap the rest.</h1>
-        <p className="max-w-2xl text-lg text-muted">Reap finds what is dead in a repository, revives what is worth keeping, and checks the result.</p>
+        <p className="max-w-2xl text-lg text-muted">Reap finds what is dead in a repository, revives what is worth keeping, checks the result, and keeps watching.</p>
       </section>
 
       <section aria-label="Choose a tool" className="grid gap-6 py-10 lg:grid-cols-2">
@@ -62,6 +63,10 @@ export default function Home() {
           <VerifyCard />
         </Suspense>
       </section>
+
+      <div className="pb-4">
+        <WatchCard />
+      </div>
 
       <section aria-labelledby="how-title" className="py-10">
         <h2 id="how-title" className="mb-6 font-display text-2xl text-text">

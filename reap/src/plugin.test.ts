@@ -68,7 +68,7 @@ describe('plugin manifests', () => {
 });
 
 describe('plugin contents match their sources', () => {
-  it('has exactly the three skills, equal to .kiro/skills (run "npm run skill:build" when this fails)', () => {
+  it('has exactly the four skills, equal to .kiro/skills (run "npm run skill:build" when this fails)', () => {
     expect(readdirSync(join(plugin, 'skills')).sort()).toEqual([...SKILLS].sort());
     for (const name of SKILLS as string[]) {
       const copy = files(join(plugin, 'skills', name));
